@@ -74,7 +74,7 @@ jobs:
         shell: bash -el {0}
         env:
           OPTIMA_REF: ${{ vars.OPTIMA_REF || 'optima_develop' }}
-          GEMS3K_REF: ${{ vars.GEMS3K_REF || 'develop_optima' }}
+          GEMS3K_REF: ${{ vars.GEMS3K_REF || 'master' }}
         run: |
           conda activate GEMSGUI
           bash .github/scripts/build-gems3k-optima.sh

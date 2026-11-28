@@ -16,7 +16,7 @@ dependencies:
   - 7zip  # [win]
   # GEMS3K and Optima are built from the gemshub repositories (.github/scripts/build-gems3k-optima.sh);
   # only what they need is installed here
-  - thermofun>=0.5.4
+  - thermofun>=0.7.1,<1  # older versions mix up cached values between pressures
   - spdlog
   - nlohmann_json
   - eigen>=3.4
