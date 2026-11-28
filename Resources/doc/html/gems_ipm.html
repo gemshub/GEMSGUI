@@ -1675,7 +1675,7 @@ investigating a difficult case.</p>
 Each setting switches a correctness fix or a speed tuning on or off, or sets an internal limit.
 GEM-Selektor does not show them on the Controls page. A project file keeps a setting only if its value is not the default.
 The full list, with the settings that have no effect, is in the GEMS3K
-<a href="https://github.com/gemshub/GEMS3K/blob/develop_optima/Docs/SOLVER-ADVANCED-SETTINGS.md">advanced settings</a>.</p>
+<a href="https://github.com/gemshub/GEMS3K/blob/master/Docs/SOLVER-ADVANCED-SETTINGS.md">advanced settings</a>.</p>
     <table style="text-align: left; width: 100%;" border="1" cellpadding="2" cellspacing="2">
       <tbody>
         <tr>
@@ -1914,9 +1914,14 @@ The full list, with the settings that have no effect, is in the GEMS3K
           <td style="vertical-align: top;">After the GEMS3K IPM solver stops, the solver calculates each trace element again. A trace element has less than this fraction of the total amount in the system. The potentials of all other elements stay fixed. A pure solid of the element can limit its potential at saturation. The solver keeps the result only if the energy does not increase. The mass balance must also stay within its tolerance, or not become worse than before. A dissolved species that the input switches off stays at zero. Each phase must stay dilute in the trace species. 0 = off.</td>
         </tr>
         <tr>
+          <td style="vertical-align: top;"><tt>pa_IpmWarmAbsent</tt></td>
+          <td style="vertical-align: top;">1 (on)</td>
+          <td style="vertical-align: top;">After a warm GEMS3K IPM calculation, the solver checks each absent solid solution with its exact stability index. If a solid solution must form, the calculation is solved again from a cold start. A phase that the input holds at zero is not checked. 0 = off.</td>
+        </tr>
+        <tr>
           <td style="vertical-align: top;"><tt>pa_NativeOptimaFinish</tt></td>
           <td style="vertical-align: top;">500 (on)</td>
-          <td style="vertical-align: top;">Needs a build with Optima. A solid can be left out or be in a trace amount and still tend to form. Then Optima finishes the result. The solver keeps the new result only if it is better. The calculation can stop at its iteration limit, or it can fail to solve its equations. Then Optima finishes it from the point where it stopped. A dissolved species can also have an activity that differs from its molality times its activity coefficient by more than 0.01 in log10. Then Optima also finishes the result.</td>
+          <td style="vertical-align: top;">Needs a build with Optima. A solid can be left out or be in a trace amount and still tend to form. Then Optima finishes the result. The solver keeps the new result only if it is better. The calculation can stop at its iteration limit, or it can fail to solve its equations. Then Optima finishes it from the point where it stopped. A dissolved species can also have an activity that differs from its molality times its activity coefficient by more than 0.01 in log10. Then Optima also finishes the result. If only species that depend on an undetermined redox level differ, there is no finish, only a warning.</td>
         </tr>
       </tbody>
     </table>
@@ -1935,8 +1940,8 @@ The full list, with the settings that have no effect, is in the GEMS3K
 </ul>
 <p>The steps each mode runs, and the retries made before a failure is reported,
 are described in the GEMS3K documents
-<a href="https://github.com/gemshub/GEMS3K/blob/develop_optima/Docs/SOLVER-OPTIONS-GUIDE.md">SOLVER-OPTIONS-GUIDE</a> and
-<a href="https://github.com/gemshub/GEMS3K/blob/develop_optima/Docs/SOLVER-PATH-GRAPH.md">SOLVER-PATH-GRAPH</a>
+<a href="https://github.com/gemshub/GEMS3K/blob/master/Docs/SOLVER-OPTIONS-GUIDE.md">SOLVER-OPTIONS-GUIDE</a> and
+<a href="https://github.com/gemshub/GEMS3K/blob/master/Docs/SOLVER-PATH-GRAPH.md">SOLVER-PATH-GRAPH</a>
 that come with the GEMS3K source.</p>
 <br>
 <hr size="2" width="100%">
