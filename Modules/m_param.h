@@ -36,10 +36,48 @@
 
 class GemDataStream;
 class QWidget;
+class TNodeGUI;
 
 extern long int showMss;
 
 extern SPP_SETTING pa_;
+
+/// Algorithm used by Calculate > Run GEM IPM (single equilibrium).
+/// AIA/SIA: native IPM, cold/warm start. AOP/SOP: Optima solver (cold, warm).
+/// HOP/SHP: native IPM first, then Optima (cold/warm native leg). The Optima modes need GEMS3K
+/// built with USE_OPTIMA_SOLVER.
+enum class SolverMode { AIA, SIA, AOP, SOP, HOP, SHP };
+
+/// True when the mode uses the pH and Eh targets of the system recipe (the Optima modes, built with Optima)
+inline bool targetsUsedBy( SolverMode mode )
+{
+#ifdef USE_OPTIMA_SOLVER
+    return mode == SolverMode::AOP || mode == SolverMode::SOP || mode == SolverMode::HOP || mode == SolverMode::SHP;
+#else
+    (void)mode;
+    return false;
+#endif
+}
+
+/// Short name of the mode, as in the Calculate menu
+inline const char* solverModeName( SolverMode mode )
+{
+    switch( mode )
+    {
+    case SolverMode::AIA: return "AIA";
+    case SolverMode::SIA: return "SIA";
+    case SolverMode::AOP: return "AOP";
+    case SolverMode::SOP: return "SOP";
+    case SolverMode::HOP: return "HOP";
+    case SolverMode::SHP: return "SHP";
+    }
+    return "?";
+}
+
+inline bool solverModeIsWarm( SolverMode mode )
+{
+    return mode == SolverMode::SIA || mode == SolverMode::SOP || mode == SolverMode::SHP;
+}
 
 struct CompItem
 {
@@ -115,15 +153,6 @@ protected:
     /// \param add_mui - Print internal indices in RMULTS to IPM file for reading into Gems back
     void CurrentSystem2GEMS3K( const std::string& filepath, bool brief_mode, bool add_mui = false );
 
-    /// Load&Calculate system and Generate MULTI, DATACH and DATABR files structure prepared from GEMS.
-    /// Prints files for separate coupled FMT-GEM programs that use GEMS3K module
-    /// \param key - loads system record before generate
-    /// \param calcMode - system calculate mode: 0 - no calculation; 2- NEED_GEM_SIA; 1-NEED_GEM_AIA
-    /// \param filepath - IPM work structure file path&name
-    /// \param brief_mode - Do not write data items that contain only default values
-    /// \param add_mui - Print internal indices in RMULTS to IPM file for reading into Gems back
-    void System2GEMS3K( const std::string key, int calcMode, const std::string& filepath, bool brief_mode, bool add_mui = false );
-
     /// For all processes in project generate MULTI, DATACH and DATABR files structure prepared from GEMS.
     /// Prints files for separate coupled FMT-GEM programs that use GEMS3K module
     /// \param savedSystems - system records key to be ignored
@@ -148,6 +177,15 @@ protected:
 public:
 
     static TProfil* pm;
+
+    /// Load&Calculate system and Generate MULTI, DATACH and DATABR files structure prepared from GEMS.
+    /// Prints files for separate coupled FMT-GEM programs that use GEMS3K module
+    /// \param key - loads system record before generate
+    /// \param calcMode - system calculate mode: 0 - no calculation; 2- NEED_GEM_SIA; 1-NEED_GEM_AIA
+    /// \param filepath - IPM work structure file path&name
+    /// \param brief_mode - Do not write data items that contain only default values
+    /// \param add_mui - Print internal indices in RMULTS to IPM file for reading into Gems back
+    void System2GEMS3K( const std::string key, int calcMode, const std::string& filepath, bool brief_mode, bool add_mui = false );
 
     bool userCancel1;
     bool stepWise1;
@@ -191,6 +229,17 @@ public:
 
     // Setup one of 5 default IPM numerical settings
     void ChangeSettings(int nSettings);
+    void resetExtendedSettings();
+
+    /// Mode chosen in the Calculate menu; used by every equilibrium calculation of the GUI
+    /// (single system, Process, GEM2MT, ...). SIA starts from the previous result, or as AIA when there is none.
+    SolverMode solver_mode = SolverMode::SIA;
+
+    /// The node through which every GUI calculation runs TNode::GEM_run(), on the GUI's MULTI; made again when
+    /// the system changes (calc_node_key).
+    std::shared_ptr<TNodeGUI> calc_node;
+    std::string calc_node_key;
+    TNodeGUI& calcNode();
 
     // work with Project
     bool initCalcMode( const char * profileKey );
@@ -201,6 +250,12 @@ public:
     //    double CalcEqstat( bool show_progress=true );
     double CalcEqstat(double &kdTime, const long kTimeStep = 0, const double kTime = 0.  );
     double ComputeEquilibriumState( /*long int& NumPrecLoops,*/ long int& NumIterFIA, long int& NumIterIPM );
+    /// True when the current Process finds its own titration amount (golden section, inverse titration).
+    /// runningOnly: true only while that Process runs.
+    bool processTitrates( bool runningOnly ) const;
+    /// Why the pH and Eh targets of the system are not used; empty when they are used or not set.
+    /// withProcess: also gives the reason that the Process does its own titration.
+    std::string targetsIgnoredReason( bool withProcess ) const;
 /// Run process of calculate equilibria into the GEMSGUI shell
     void CalculateEquilibriumGUI();
     int  indDC( int );

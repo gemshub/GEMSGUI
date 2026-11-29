@@ -161,14 +161,14 @@
                ]
           },
           {
-               "key" :   "PitzerTHE:Pitzer THEREDA TDB benchmark PHREEQC:",
+               "key" :   "TestTHERE:Test THEREDA r17 cascade+Pitzer:",
                "systems" :   [
                     {
-                         "key" :   "PitzerTHE:G:KCaSO4:10:0:0:100:0:",
+                         "key" :   "TestTHERE:G:KCaSO4:10:0:0:100:0:",
                          "io_mode" :   "-j"
                     },
                     {
-                         "key" :   "PitzerTHE:G:KCaSO4:10:0:0:100:0:",
+                         "key" :   "TestTHERE:G:KCaSO4:10:0:0:100:0:",
                          "io_mode" :   "-f"
                     }
                ]
