@@ -1312,6 +1312,11 @@ pep->ccTime = 0.0;
         catch( TError& ) { }   // keep the error of the setup
         throw;
     }
+    catch( TMulti::UserCancelException& ) {
+        try { restoreStartSysEq(); }
+        catch( TError& ) { }
+        throw;
+    }
     ModUpdate("Working...");
 
      if( pep->Istat >= P_MT_MODE )
@@ -1507,6 +1512,17 @@ void TProcess::internalCalc()
             pep->Istat = P_FINISHED;
         }
         throw xcpt;
+    }
+    // a cancelled run also puts the start System record back
+    catch( TMulti::UserCancelException& ) {
+        try { restoreStartSysEq(); }
+        catch( TError& ) { }
+        throw;
+    }
+    catch( TProcess::UserCancelException& ) {
+        try { restoreStartSysEq(); }
+        catch( TError& ) { }
+        throw;
     }
 
 }

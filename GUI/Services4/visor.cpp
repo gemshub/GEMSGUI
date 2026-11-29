@@ -62,7 +62,7 @@ const char *DEFAULT_DB_DIR = "DB.default/";
 const char *IMAGES_SRC_DIR = "img/";
 const char *HELP_DB_DIR = "help/";
 const char *RESOURCES_DIR = "/Resources/";
-// Testing aid: back up Library/Gems3/projects to project_backup on first start. Set to 0 (or -DGEMS_BACKUP_PROJECTS=0) to disable.
+// Back up Library/Gems3/projects to project_backup once, before this version saves the projects. Set to 0 (or -DGEMS_BACKUP_PROJECTS=0) to disable.
 #ifndef GEMS_BACKUP_PROJECTS
 #define GEMS_BACKUP_PROJECTS 1
 #endif
@@ -340,12 +340,15 @@ void  TVisor::free_memory()
 
 #if GEMS_BACKUP_PROJECTS
 // Recursively copies src into dst (created if absent); returns false on the first failure.
+// Links are skipped, so a link to a parent folder cannot make the copy run into itself.
 static bool copyDirRecursive(const QString& src, const QString& dst)
 {
     QDir srcDir(src);
     if(!QDir().mkpath(dst))
         return false;
     for(const QFileInfo& fi : srcDir.entryInfoList(QDir::NoDotAndDotDot | QDir::AllEntries | QDir::Hidden)) {
+        if(fi.isSymLink())
+            continue;
         QString to = dst + "/" + fi.fileName();
         if(fi.isDir()) {
             if(!copyDirRecursive(fi.absoluteFilePath(), to))

@@ -22,13 +22,28 @@ const std::array<const char*, 8> gems3k_loggers =
 std::array<std::string, 2> levels = { "default", "default" };
 std::map<std::string, spdlog::level::level_enum> baseline;
 
-QJsonObject readConfig()
+// Reads the settings file; ok is false when the file exists but cannot be read as a JSON object
+QJsonObject readConfig(bool* ok = nullptr)
 {
+    if(ok) {
+        *ok = true;
+    }
     QFile file(QString::fromStdString(GemsSettings::settings_file_name));
-    if(!file.open(QIODevice::ReadOnly)) {
+    if(!file.exists()) {
         return {};
     }
-    return QJsonDocument::fromJson(file.readAll()).object();
+    QJsonParseError err;
+    QJsonDocument doc;
+    if(file.open(QIODevice::ReadOnly)) {
+        doc = QJsonDocument::fromJson(file.readAll(), &err);
+    }
+    if(!file.isOpen() || err.error != QJsonParseError::NoError || !doc.isObject()) {
+        if(ok) {
+            *ok = false;
+        }
+        return {};
+    }
+    return doc.object();
 }
 
 // "default" or a spdlog level name, including the short names "warn" and "err" that the menu saves;
@@ -88,7 +103,13 @@ bool setLevel(Mode mode, const std::string& name)
     levels[mode] = name;
     apply(mode);
 
-    auto root = readConfig();
+    // do not replace a settings file that exists but cannot be read: its other settings would be lost
+    bool read_ok = true;
+    auto root = readConfig(&read_ok);
+    if(!read_ok) {
+        gui_logger->warn("Unable to read {}; the log level is applied but not saved", GemsSettings::settings_file_name);
+        return false;
+    }
     auto log_section = root.value("log").toObject();
     log_section[keys[mode]] = QString::fromStdString(name);
     root["log"] = log_section;

@@ -319,7 +319,11 @@ TVisorImp::TVisorImp(int c, char** v):
                 auto* act = menu->addAction( name );
                 act->setCheckable( true );
                 act->setActionGroup( group );
-                act->setChecked( RunLogLevel::level( mode.second ) == name );
+                // the settings file may hold the long names of the two short menu names
+                std::string saved = RunLogLevel::level( mode.second );
+                if( saved == "warning" ) saved = "warn";
+                if( saved == "error" ) saved = "err";
+                act->setChecked( saved == name );
                 connect( act, &QAction::triggered, this, [this, mode, name]() {
                     if( !RunLogLevel::setLevel( mode.second, name ) )
                         vfMessage( this, "Log level", "The log level is applied but could not be saved to "
