@@ -48,16 +48,16 @@ static const char pa_heading_optima[64] = "Optima solver settings --------------
 
 SPP_SETTING pa_ = {
     "Tolerances and controls: GEMSGUI v." GEMSGUI_VERSION " and GEMS3K v." GEMS3K_VERSION,
-    {   // Typical default set (30.06.2025) new PSSC( logSI ) & uDD(), 0.7,   /* AG */   -0.0065,
-        2,  /* PC */  2,     /* PD */   -4,   /* PRD */
+    {   // Normal set for new projects: the GEMS3K defaults, except IIM 9999
+        2,  /* PC */  2,     /* PD */   -5,   /* PRD */
         1,  /* PSM  */ 130,  /* DP */   1,   /* DW */
         0, /* DT */     30000,   /* PLLG */   1,  /* PE */  9999, /* IIM */
         1000., /* DG */   1e-13,  /* DHB */  1e-20,  /* DS */
-        1e-5,  /* DK */  0.01,  /* DF */  0.01,  /* DFM */
+        1e-6,  /* DK */  0.01,  /* DF */  0.01,  /* DFM */
         1e-5,  /* DFYw */  1e-5,  /* DFYaq */    1e-5,  /* DFYid */
         1e-5,  /* DFYr,*/  1e-5,  /* DFYh,*/   1e-5,  /* DFYc,*/
-        1e-6, /* DFYs, */  1e-17,  /* DB */   0.7,   /* AG */
-        -0.0065,   /* DGC */   1.0,   /* GAR */  1000., /* GAH */
+        1e-6, /* DFYs, */  1e-17,  /* DB */   1.,   /* AG */
+        0.,   /* DGC */   1.0,   /* GAR */  1000., /* GAH */
         1e-3, /* GAS */   12.05,  /* DNS */   1e-13,  /* XwMin, */
         1e-13,  /* ScMin, */  1e-33, /* DcMin, */   1e-20, /* PhMin, */
         1e-5,  /* ICmin */   1e-10,  /* EPS */   1e-3,  /* IEPS */
