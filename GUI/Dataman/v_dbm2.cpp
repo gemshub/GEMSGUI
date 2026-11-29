@@ -691,6 +691,9 @@ std::string TDataBase::fromJsonObjectNew(const QJsonObject &obj)
         if( frstODjson!=frstOD && aObj[no]->GetDescription(0,0) == "internaldb" )
             continue;
         QString obj_key(aObj[no]->GetKeywd());
+        // a setting that an older project file does not have keeps its default
+        if( no >= o_paxstall && no <= o_paxocc && !dodAll.contains(obj_key) )
+            continue;
         aObj[no]->fromJsonValue(dodAll[obj_key]);
         if( obj_key == "dSDval") {
             auto nSd = aObj[o_dcdim]->Get(0, 2);

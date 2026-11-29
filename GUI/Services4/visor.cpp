@@ -415,8 +415,23 @@ void TVisor::Setup()
         toModCFG();
     }
     else {
-        // the stored database configuration may predate objects added to a record
-        rt[RT_PARAM]->setObjectCount( 15+NUM_PAXOBJ );
+        // A configuration saved by an older version can hold old object numbers: then use the default one
+        DataBaseList saved;
+        saved.swap( rt );
+        defaultCFG();
+        bool same = ( saved.size() == rt.size() );
+        for( size_t ii = 0; same && ii < rt.size(); ii++ )
+            same = ( saved[ii]->GetObjFirst() == rt[ii]->GetObjFirst() );
+        if( same ) {
+            rt.swap( saved );
+            // the stored database configuration may predate objects added to a record
+            rt[RT_PARAM]->setObjectCount( 15+NUM_PAXOBJ );
+        }
+        else {
+            gui_logger->warn( "The saved database configuration ({}) is from an older version; the default configuration is used.",
+                              GEM_CONF );
+            toModCFG();
+        }
     }
 
     // init modules

@@ -1283,6 +1283,7 @@ pep->ccTime = 0.0;
              RT_PROCES, 2, K_IMM, pep->timep, K_IMM, pep->Bnamep,
                K_IMM, pep->Pp, K_IMM, pep->TCp, K_IMM, pep->NVp, K_END );
 
+    startSysEqKey.clear();   // a key left by a failed restore must not restore an old copy in this run
     try {
         nRec = rt[RT_SYSEQ]->Find(pep->stkey);
         if( nRec >= 0)
@@ -1527,17 +1528,17 @@ void TProcess::restoreStartSysEq()
 {
     if( startSysEqKey.empty() )
         return;
-    const std::string key = startSysEqKey;
-    startSysEqKey.clear();
     TSysEq::pm->dyn_kill();
     TSysEq::pm->set_def();
     rt[RT_SYSEQ]->fromJsonObjectNew( startSysEq );
     TSysEq::pm->dyn_set();
-    auto nRec = rt[RT_SYSEQ]->Find( key.c_str() );
+    auto nRec = rt[RT_SYSEQ]->Find( startSysEqKey.c_str() );
     if( nRec >= 0 ) {
-        rt[RT_SYSEQ]->SetKey( key.c_str() );
+        rt[RT_SYSEQ]->SetKey( startSysEqKey.c_str() );
         rt[RT_SYSEQ]->Rep( nRec );
     }
+    // cleared only after success, so that the retry after an error can still restore the record
+    startSysEqKey.clear();
 }
 
 void TProcess::refreshState()
