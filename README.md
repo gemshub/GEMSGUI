@@ -18,7 +18,7 @@ Distributed "as is" by the Laboratory for Waste Management (LES) of the Paul Sch
 
 * to gather the users feedback - vital for making the software more functional and reliable.
 
-Permission to use the GEM-Selektor software is hereby granted free of charge for educational and research purposes, subject to acceptance of Terms and Conditions of Use. In particular, in any publication of your results obtained using the GEM-Selektor code, please, cite the web page (http://gems.web.psi.ch) and the following papers: 
+Permission to use the GEM-Selektor software is hereby granted free of charge for educational and research purposes, subject to acceptance of Terms and Conditions of Use. In particular, in any publication of your results obtained using the GEM-Selektor code, please, cite the web page (https://gemshub.github.io/site/) and the following papers: 
 
 * Kulik D.A., Wagner T., Dmytrieva S.V., Kosakowski G., Hingerl F.F., Chudnenko K.V., Berner U. (2013): GEM-Selektor geochemical modeling package: revised algorithm and GEMS3K numerical kernel for coupled simulation codes. Computational Geosciences 17, 1-24.
 
@@ -69,7 +69,7 @@ cmake -S . -B build
 cmake --build build -j 5
 ```
 
-This step will produce `gem-selektor` application inside the created directory `GEMSGUI/build/App`. `-j 5` lets you chose the number of CPU threads used for building the code.
+This step will produce `gem-selektor` application inside the created directory `GEMSGUI/build/App`. `-j 5` lets you choose the number of CPU threads used for building the code.
 
 Now you can run the [GEMSGUI](#how-to-run-gem-selektor) application
 
@@ -88,13 +88,15 @@ conda activate GEMSGUI
 bash .github/scripts/build-gems3k-optima.sh
 ```
 
+  The conda-forge package `gems3k` 5.2.3 or later has the gemshub Optima built in. Instead of the script, you can install it into the environment: `conda install -c conda-forge "gems3k>=5.2.3"`.
+
 * **Qt Creator / qmake (`gems3gui_with_gems3k_source.pro`):** build and install Optima yourself with the system g++ of the Qt kit, then add to *Projects > Build > qmake > Additional arguments*:
 
 ```
 OPTIMA_PREFIX=/path/to/optima/install
 ```
 
-  (or set the environment variable `OPTIMA_PREFIX`; `EIGEN_INCLUDE=...` overrides the Eigen location). Without `OPTIMA_PREFIX` the program is built without Optima. Rebuild everything after changing it.
+  (or set the environment variable `OPTIMA_PREFIX`; `EIGEN_INCLUDE=...` overrides the Eigen location). Without `OPTIMA_PREFIX`, the project uses `../optima/install-sys-jump` if it holds `lib/libOptima.so`. If neither is available, the program is built without Optima. Rebuild everything after changing it.
 
 ### How to build the GEM-Selektor application using Qt on Linux or Mac OS
 
@@ -162,7 +164,7 @@ cd ./Gems3-app/bin
 
 ### How to build and run GEM-Selektor application using Qt Creator
 
-Mace sure you have [Qt6](https://www.qt.io/try-qt) with Wt Creator installed. Start Qt Creator and open `gems3gui.pro` (using prebuilt gems3k) or `gems3gui_with_gems3k_source.pro` (for building together with gems3k code).
+Make sure you have [Qt6](https://www.qt.io/try-qt) with Qt Creator installed. Start Qt Creator and open `gems3gui.pro` (using prebuilt gems3k) or `gems3gui_with_gems3k_source.pro` (for building together with gems3k code).
 
 Select the desired build and run locations. Copy folder `Resources` to the build location.
 
