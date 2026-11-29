@@ -146,7 +146,8 @@ bool vfListFiles(QWidget*, bool show_dlg, const char* prfName,
         for (int kernel = 1; kernel >= 0; kernel--)
             for (size_t ii = 0; ii < names.size(); ii++) {
                 const bool inKernel = names[ii].find(pVisor->sysDBDir()) != std::string::npos;
-                const bool inProject = names[ii].find(prfName) != std::string::npos;
+                // a built-in file counts once, also when its path contains the project name
+                const bool inProject = !inKernel && names[ii].find(prfName) != std::string::npos;
                 if (kernel ? !inKernel : !inProject)
                     continue;
                 if (std::find(sel.begin(), sel.end(), indx[ii]) == sel.end())
@@ -236,7 +237,8 @@ bool vfElements(QWidget*, const char* prfName, elmWindowData& elm_data, setFilte
             const std::string kw = nm.substr(0, sp);
             for (const auto& prefix : prefixes) {
                 const std::string tag = std::string(rt[i]->GetKeywd()) + "." + prefix;
-                if (fname.compare(0, tag.size(), tag) == 0) {
+                // the whole filter name: ".TDB" selects dcomp.TDB.pdb, not dcomp.TDB2020.pdb (as the dialog does)
+                if (fname.compare(0, tag.size(), tag) == 0 && fname.size() > tag.size() && fname[tag.size()] == '.') {
                     selKeywds.push_back(kw);
                     break;
                 }
@@ -320,7 +322,7 @@ int pageEntryIndex(const std::string& page, const std::string& name)
             if (key.compare(0, MAXSYMB, name, 0, MAXSYMB) == 0 && key.compare(nm, len, name, nm, len) == 0)
                 return int(i);
         }
-        return -1;
+        // then the notation fallback below (Ca(SO4) and CaSO4 are the same phase)
     }
     // THEREDA 2022 writes charges as "Ca<2+>", "Cl<->", "H4SiO4<0>"; the 2026 files as "Ca+2", "Cl-", "Si(OH)4@" for species;
     // a phase or species name that differs only in this notation is the same one
