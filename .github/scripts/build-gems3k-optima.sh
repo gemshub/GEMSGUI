@@ -54,7 +54,7 @@ VS_CCACHE=()
 case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*)
     if command -v ccache > /dev/null; then
-      REAL_CL="$(ls -d "/c/Program Files/Microsoft Visual Studio/"*/*/VC/Tools/MSVC/* 2> /dev/null | tail -1)/bin/Hostx64/x64/cl.exe"
+      REAL_CL="$( (ls -d "/c/Program Files/Microsoft Visual Studio/"*/*/VC/Tools/MSVC/* 2> /dev/null || true) | tail -1)/bin/Hostx64/x64/cl.exe"
       if [ -f "$REAL_CL" ]; then
         mkdir -p "$WORK/ccache-bin"
         cp "$(command -v ccache)" "$WORK/ccache-bin/cl.exe"

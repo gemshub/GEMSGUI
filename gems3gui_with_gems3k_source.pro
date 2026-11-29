@@ -148,9 +148,13 @@ include($$CHARTS_CPP/charts.pri)
 !macx {
     GUI_RES_DATA = $$shell_path($$OUT_PWD/Resources/data)
     GUI_RES_FILES = vis_od.ini.json vis_cn.ini.json units.ini.json
-    QMAKE_POST_LINK += $$QMAKE_MKDIR $$shell_quote($$GUI_RES_DATA) $$escape_expand(\n\t)
-    for(f, GUI_RES_FILES) {
-        QMAKE_POST_LINK += $$QMAKE_COPY $$shell_quote($$shell_path($$PWD/Resources/data/$$f)) $$shell_quote($$GUI_RES_DATA) $$escape_expand(\n\t)
+    # an in-source build already has the files: copying a file onto itself fails
+    !equals(OUT_PWD, $$PWD) {
+        # the guarded form does not fail when the folder exists (plain mkdir does on Windows)
+        QMAKE_POST_LINK += $$sprintf($$QMAKE_MKDIR_CMD, $$shell_quote($$GUI_RES_DATA)) $$escape_expand(\n\t)
+        for(f, GUI_RES_FILES) {
+            QMAKE_POST_LINK += $$QMAKE_COPY $$shell_quote($$shell_path($$PWD/Resources/data/$$f)) $$shell_quote($$GUI_RES_DATA) $$escape_expand(\n\t)
+        }
     }
     QMAKE_POST_LINK += $$QMAKE_DEL_FILE $$shell_quote($$shell_path($$OUT_PWD/Resources/visor.data/visobj.dat))
 }
