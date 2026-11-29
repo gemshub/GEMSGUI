@@ -1022,11 +1022,11 @@ significantly different size.<br>
   </dd>
   <dt> <a name="Pa_IIM"></a><big><big><b><tt>Pa_IIM</tt><small><small>&nbsp;
 - </small></small></b></big></big>Maximum allowed number of iterations
-in one GEM IPM Main Descent run { 7000 }</dt>
+in one GEM IPM Main Descent run { 9999 }</dt>
   <dd>&nbsp;&nbsp;</dd>
   <dd>If this number is exceeded, the program assumes that IPM
 convergence is not achieved and the GEM task has failed. Possible
-values: 20 to 9999, default (recommended) value is 7000 (needed to
+values: 20 to 32767. A larger value becomes 32767, with a warning. The default for new projects is 9999 (needed to
 resolve highly non-ideal systems in the vicinity of critical points). <br>
   </dd>
   <dd>Convergence of IPM also strongly depends on the selected <big><a href="#Pa_DK"><tt>Pa_DK</tt></a></big> tolerance value&nbsp; and on
