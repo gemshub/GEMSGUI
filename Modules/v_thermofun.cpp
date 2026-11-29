@@ -447,7 +447,20 @@ static void thf_make_plan( const TCStringArray& dcKeys, const TCStringArray& rcK
     std::set<std::string> taken;                 // symbols in the file
     std::set<std::string> in_dc, in_rc;
     for( const auto& k: usedDc ) { in_dc.insert(k); taken.insert( thf_key_symbol(thf_plan.dc_raw[k]) ); }
-    for( const auto& k: usedRc ) { in_rc.insert(k); taken.insert( rc_product[k] ); }
+    // A symbol is written once: the record that the GEMS system uses under that name is kept and the other is skipped.
+    // A ReacDC written under the name of its last reactant gives way to a used record with that name;
+    // between ReacDCs, the one whose own name is the symbol comes first.
+    for( int own = 1; own >= 0; own-- )
+        for( const auto& k: usedRc )
+        {
+            if( ( thf_key_symbol(thf_plan.rc_raw[k]) == rc_product[k] ) != bool(own) )
+                continue;
+            if( taken.insert( rc_product[k] ).second )
+                in_rc.insert(k);
+            else
+                gui_logger->warn("ThermoFun export: ReacDC {} is skipped: the symbol {} is already written for a record of the system",
+                                 k, rc_product[k]);
+        }
     if( !used.system )
     {   // the other records of the database, if their symbol is free
         for( const auto& k: dcKeys )
