@@ -21,6 +21,7 @@
 #include "m_param.h"
 #include "s_supcrt.h"
 #include "v_thermofun.h"
+#include "GEMS3K/jsonconfig.h"
 
 const double
 ZPrTr = -0.1278034682e-1,
@@ -725,6 +726,16 @@ void TDComp::gShok2( double T, double P, double D, double beta, double alpha,
 
     ErrorIf( D >= 1.3, GetName(), "gShok2: water density higher than 1.3 g cm-3" );
 
+    // Below 0.35 g/cm3 (the lower limit of HKF in SUPCRT92) g is held at its value at 0.35 g/cm3, as in ThermoFun.
+    // Without this, g goes to about -2 A at low density and the G of an ion becomes very large.
+    if( D < 0.35 )
+    {
+        D = 0.35;
+        beta = 0.;
+        alpha = 0.;
+        daldT = 0.;
+    }
+
     double pw = fabs(1.0e0 - D); // insert Sveta 19/02/2000
 
     a = C[0] + C[1]*T + C[2]*pow(T,2.);
@@ -758,10 +769,25 @@ void TDComp::gShok2( double T, double P, double D, double beta, double alpha,
     *dgdT = a * dDbdT + Db * dadT;
     *d2gdT2 = a * dDbdTT + 2.0e0 * dDbdT * dadT + Db * dadTT;
 
-//    if((T < 155.0) || (P > 1000.0) || (T > 355.0)) // Fix DM 27.06.2017, 08.09.2020
-//        return;
-    // Check if the point (T,P) is inside region II, as depicted in Fig. 6 of Shock and others (1992), on page 809
-    if ((T > 155.0 && T < 355.0 && P < 1000.0) || (T>=355 && P >=500 && P < 1000) || (T>=355 && P<500))
+    // f is used in region II of Shock and others (1992), Fig. 6 on page 809: 155-355 C below 1000 bar, as in SUPCRT92.
+    // Above 355 C it fades out to 0 at the T of the setting hkf-tfmax (a cosine weight w, so g and dg/dT stay continuous);
+    // the default 628.15 K (355 C) stops f at 355 C, the rule of SUPCRT92. The same rule as in ThermoFun.
+    double w = 1., wT = 0., wTT = 0.;
+    gemsSettings();   // reads the settings file once
+    const double Tlo = 355.0, Thi = GemsSettings::hkf_tfmax - 273.15;
+    if( T > Tlo )
+    {
+        if( Thi > Tlo && T < Thi )
+        {
+            const double k = 3.14159265358979323846 / ( Thi - Tlo ), x = k * ( T - Tlo );
+            w = 0.5 * ( 1. + cos(x) );
+            wT = -0.5 * k * sin(x);
+            wTT = -0.5 * k * k * cos(x);
+        }
+        else
+            w = 0.;
+    }
+    if( T > 155.0 && P < 1000.0 && w > 0. )
     {
         tempy = ((T - 155.0) / 300.0);
         ft = pow(tempy,4.8) + cC[0] * pow(tempy,16.);
@@ -776,10 +802,10 @@ void TDComp::gShok2( double T, double P, double D, double beta, double alpha,
         dfdT = fp * dftdT;
         d2fdT2 = fp * dftdTT;
 
-        *g -= f;
-        *dgdP -= dfdP;
-        *dgdT -= dfdT;
-        *d2gdT2 -= d2fdT2;
+        *g -= w * f;
+        *dgdP -= w * dfdP;
+        *dgdT -= w * dfdT + wT * f;
+        *d2gdT2 -= w * d2fdT2 + 2. * wT * dfdT + wTT * f;
     }
 
 }

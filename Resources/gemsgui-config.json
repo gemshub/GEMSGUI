@@ -29,5 +29,8 @@
             "path": "gems3k-log.txt",
             "size": 10000000
         }
-     }
+     },
+    "thermodynamics": {
+        "hkf-tfmax": 628.15
+    }
 }
