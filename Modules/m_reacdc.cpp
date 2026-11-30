@@ -670,24 +670,30 @@ TReacDC::RCthermo( int q, int p )
     CV = toupper( rc[q].pct[2] );
     CF = toupper( rc[q].pct[3] );
 
-    // if( CE != CTM_MRB )  // Provisional for MRB model - DK on 06.08.07
+    // At the standard T and P the stored values are used. The volume is calculated from the reactants, as at any other
+    // T and P, so that it does not jump at 25 C (a reactant without a volume method has no volume).
+    bool stdTP = false;
     if (CE != CTM_IKZ)  // Provisional for Lagrange logK interpolation; to calculate logK if T, P are close to std - DM 17-02-2025
-        if( fabs( aW.twp->T - 298.15 ) < 0.01 && fabs(aW.twp->P-1.) < 0.01 )
-        {   // standard conditions (Tr,Pr)
-            aW.twp->K = rcp->Ks[0];
-            aW.twp->lgK = rcp->Ks[1];
-            aW.twp->dG =  rcp->Gs[0];
-            aW.twp->dS =  rcp->Ss[0];
-            aW.twp->dH =  rcp->Hs[0];
-            aW.twp->dCp = rcp->Cps[0];
-            aW.twp->dV =  rcp->Vs[0];
-            aW.twp->G =  rcp->Gs[1];
-            aW.twp->S =  rcp->Ss[1];
-            aW.twp->H =  rcp->Hs[1];
-            aW.twp->Cp = rcp->Cps[1];
-            aW.twp->V =  rcp->Vs[1];
-            return;
+        stdTP = fabs( aW.twp->T - 298.15 ) < 0.01 && fabs(aW.twp->P-1.) < 0.01;
+    auto useStored = [&]( bool withVolume )
+    {
+        TPWORK& w = aW.WW(p);
+        w.K = rc[q].Ks[0];
+        w.lgK = rc[q].Ks[1];
+        w.dG =  rc[q].Gs[0];
+        w.dS =  rc[q].Ss[0];
+        w.dH =  rc[q].Hs[0];
+        w.dCp = rc[q].Cps[0];
+        w.G =  rc[q].Gs[1];
+        w.S =  rc[q].Ss[1];
+        w.H =  rc[q].Hs[1];
+        w.Cp = rc[q].Cps[1];
+        if( withVolume )
+        {
+            w.dV =  rc[q].Vs[0];
+            w.V =  rc[q].Vs[1];
         }
+    };
     if( rcp != rc+q )
         ods_link( q );
     aW.ods_link( p );
@@ -835,6 +841,8 @@ TReacDC::RCthermo( int q, int p )
         { /*Calc parameters of reaction without a new component */
             Calc_rDCD( q, p );
             w_dyn_kill();
+            if( stdTP )
+                useStored( false );
             return;
         }
 
@@ -964,6 +972,8 @@ TReacDC::RCthermo( int q, int p )
         }
         //Sveta 10/09/99
         w_dyn_kill();
+        if( stdTP )
+            useStored( false );
     }
     catch( TError& xcpt )
     {
@@ -971,6 +981,11 @@ TReacDC::RCthermo( int q, int p )
         if( rcp != rc+q )
             ods_link( q );
         w_dyn_kill();
+        if( stdTP )
+        {   // the stored values, as before, when the reactants cannot be calculated
+            useStored( true );
+            return;
+        }
         std::string error_reacdc = char_array_to_string(rc[q].pstate, RE_RKLEN);
         Error("RCthermo", "For record "+ error_reacdc + "\n" + xcpt.mess);
     }
