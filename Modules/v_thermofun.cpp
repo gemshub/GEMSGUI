@@ -707,9 +707,12 @@ QJsonArray TDComp::all_to_thermofun()
                     QJsonObject oTPMethods0;
                     oTPMethods0["method"] = method;
 
-                    oTPMethods0["limitsTP"] = QJsonObject( {{"lowerT", dcp->TCint[ii]+273.15 },
-                                                            {"upperT", dcp->TCint[ii+dcp->NeCp]+273.15 },
-                                                            {"range", true} });
+                    // GEMS uses the first interval below its range and the last one above it. An upper bound that is not
+                    // above the lower one (for example 298.15 to 298.15 K) is left open, so the interval holds at every T above.
+                    QJsonObject limits( {{"lowerT", dcp->TCint[ii]+273.15 }, {"range", true}} );
+                    if( dcp->TCint[ii+dcp->NeCp] > dcp->TCint[ii] )
+                        limits["upperT"] = dcp->TCint[ii+dcp->NeCp]+273.15;
+                    oTPMethods0["limitsTP"] = limits;
                     QJsonObject oCp = thf_object_column( "values", dcp->Cp, MAXCPCOEF, dcp->NeCp, ii );
                     oCp.insert("names", QJsonArray{"a0","a1","a2","a3","a4","a5","a6","a7","a8","a9","a10"} );
                     oCp.insert("units", QJsonArray{"J/(mol*K)","J/(mol*K^2)","(J*K)/mol","J/(mol*K^0.5)","J/(mol*K^3)",
@@ -719,6 +722,15 @@ QJsonArray TDComp::all_to_thermofun()
                     if(dcp->FtP && ii<dcp->Nft)
                     {
                         QJsonObject oFtP= thf_object_column( "values", dcp->FtP, 5, dcp->Nft, ii );
+                        oFtP.insert("names", QJsonArray{"Temperature", "dS", "dH", "dV", "dT/dP"} );
+                        oFtP.insert("units", QJsonArray{"K", "J/(mol*K)", "J/mol", "J/bar","K/bar"} );
+                        oTPMethods0["m_phase_trans_props"] = oFtP;
+                    }
+                    else if( !(dcp->FtP && dcp->Nft > 0) && ii+1 < dcp->NeCp )
+                    {
+                        // without transition data GEMS adds no jump at a boundary; ThermoFun needs a transition there, so it
+                        // gets one with zero changes at the upper bound of this interval
+                        QJsonObject oFtP( {{"values", QJsonArray{ dcp->TCint[ii+dcp->NeCp]+273.15, 0., 0., 0., 0. }}} );
                         oFtP.insert("names", QJsonArray{"Temperature", "dS", "dH", "dV", "dT/dP"} );
                         oFtP.insert("units", QJsonArray{"K", "J/(mol*K)", "J/mol", "J/bar","K/bar"} );
                         oTPMethods0["m_phase_trans_props"] = oFtP;
@@ -773,6 +785,10 @@ QJsonArray TDComp::all_to_thermofun()
         // 'N' (no pressure correction) gives the ideal gas volume only to a gas; another species keeps its volume, so no method is written
         if( dcp->pct[2] == CPM_OFF && !thf_convert_dcomp_class(dcp->PdcC).contains("1") )
             method = QJsonObject();
+        // GEMS gives every gas and plasma species the ideal gas volume V = RT/P; a gas without a volume method gets mv_pvnrt
+        const char aggregate = *db->FldKey(0);
+        if( method.empty() && ( aggregate == CP_GAS || aggregate == CP_GASI ) && thf_convert_dcomp_class(dcp->PdcC).contains("1") )
+            method = thf_convert_dcomp_TPMethods2( CPM_OFF );
         if( !method.empty() )
         {
             QJsonObject oTPMethods2;
@@ -955,6 +971,9 @@ QJsonArray TReacDC::all_to_thermofun( QJsonArray& subsArray )
         }
 
         method = thf_convert_reacdc_TPMethods2(rcp->pct[2]);
+        // GEMS adds no volume term to a Ryzhenko-Bryzgalin or a Marshall-Franck reaction: its pressure dependence is in the model
+        if( toupper( rcp->pct[1] ) == CTM_MRB || toupper( rcp->pct[1] ) == CTM_DKR )
+            method = QJsonObject();
         if( !method.empty() )
         {
             QJsonObject oTPMethods2;
