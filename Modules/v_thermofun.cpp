@@ -310,6 +310,20 @@ static std::string thf_key_variant( const std::string& raw )
     return raw.size() > pos ? thf_rtrim( raw.substr(pos) ) : std::string();
 }
 
+/// The symbol of a gas in the file ends with "(g)": a gas and a solid can have the same name (Ne is neon and nepheline)
+static std::string thf_gas_symbol( const std::string& symbol )
+{
+    if( symbol.size() >= 3 && symbol.compare( symbol.size()-3, 3, "(g)" ) == 0 )
+        return symbol;
+    return symbol + "(g)";
+}
+
+/// True for the class codes of a gas or a fluid
+static bool thf_is_gas( char dc_class )
+{
+    return thf_convert_dcomp_class( dc_class ).contains("1");
+}
+
 /// The records that the project, or the system that is loaded, uses and their symbols.
 /// In a system the records with the switch '+' are the records of the system.
 struct ThfProjectRecords
@@ -436,9 +450,24 @@ static void thf_make_plan( const TCStringArray& dcKeys, const TCStringArray& rcK
             reactants.push_back( std::string( rc->DCk[j], DC_RKLEN ) );
         rc_reactants[thf_rtrim(k)] = reactants;
         rc_product[thf_rtrim(k)] = reactants.empty() ? thf_key_symbol(k) : thf_key_symbol(reactants.back());
-        if( !reactants.empty() && rc_product[thf_rtrim(k)] != thf_key_symbol(k) )
+        if( thf_is_gas( rc->PreC ) )
+            rc_product[thf_rtrim(k)] = thf_gas_symbol( rc_product[thf_rtrim(k)] );
+        if( !reactants.empty() && thf_key_symbol(reactants.back()) != thf_key_symbol(k) )
             gui_logger->warn("ThermoFun export: ReacDC {} is written with the symbol {} of its last reactant", k, rc_product[thf_rtrim(k)]);
     }
+
+    // the symbol of a DComp in the file (the class is read from the record)
+    std::map<std::string, std::string> dc_file_symbol;
+    auto dc_sym = [&]( const std::string& key ) -> std::string
+    {
+        auto it = dc_file_symbol.find(key);
+        if( it != dc_file_symbol.end() )
+            return it->second;
+        const std::string& raw = thf_plan.dc_raw[key];
+        TDComp::pm->RecInput( raw.c_str() );
+        const std::string sym = thf_is_gas( TDComp::pm->dcp->PdcC ) ? thf_gas_symbol( thf_key_symbol(raw) ) : thf_key_symbol(raw);
+        return dc_file_symbol[key] = sym;
+    };
 
     const auto used = thf_project_records();
     const auto usedDc = ThfProjectRecords::resolve( used.dcomp_keys, thf_plan.dc_db );
@@ -446,14 +475,19 @@ static void thf_make_plan( const TCStringArray& dcKeys, const TCStringArray& rcK
 
     std::set<std::string> taken;                 // symbols in the file
     std::set<std::string> in_dc, in_rc;
-    for( const auto& k: usedDc ) { in_dc.insert(k); taken.insert( thf_key_symbol(thf_plan.dc_raw[k]) ); }
+    for( const auto& k: usedDc )
+    {
+        in_dc.insert(k);
+        if( !taken.insert( dc_sym(k) ).second )
+            gui_logger->warn("ThermoFun export: two records of the system have the symbol {}", dc_sym(k));
+    }
     // A symbol is written once: the record that the GEMS system uses under that name is kept and the other is skipped.
     // A ReacDC written under the name of its last reactant gives way to a used record with that name;
     // between ReacDCs, the one whose own name is the symbol comes first.
     for( int own = 1; own >= 0; own-- )
         for( const auto& k: usedRc )
         {
-            if( ( thf_key_symbol(thf_plan.rc_raw[k]) == rc_product[k] ) != bool(own) )
+            if( ( thf_key_symbol(thf_plan.rc_raw[k]) == thf_key_symbol(rc_reactants[k].empty() ? thf_plan.rc_raw[k] : rc_reactants[k].back()) ) != bool(own) )
                 continue;
             if( taken.insert( rc_product[k] ).second )
                 in_rc.insert(k);
@@ -464,13 +498,13 @@ static void thf_make_plan( const TCStringArray& dcKeys, const TCStringArray& rcK
     if( !used.system )
     {   // the other records of the database, if their symbol is free
         for( const auto& k: dcKeys )
-            if( !in_dc.count(thf_rtrim(k)) && taken.insert( thf_key_symbol(k) ).second )
+            if( !in_dc.count(thf_rtrim(k)) && taken.insert( dc_sym(thf_rtrim(k)) ).second )
                 in_dc.insert( thf_rtrim(k) );
         for( const auto& k: rcKeys )
             if( !in_rc.count(thf_rtrim(k)) && taken.insert( rc_product[thf_rtrim(k)] ).second )
                 in_rc.insert( thf_rtrim(k) );
     }
-    for( const auto& k: dcKeys ) if( in_dc.count(thf_rtrim(k)) ) thf_plan.dc_symbol[thf_rtrim(k)] = thf_key_symbol(k);
+    for( const auto& k: dcKeys ) if( in_dc.count(thf_rtrim(k)) ) thf_plan.dc_symbol[thf_rtrim(k)] = dc_sym(thf_rtrim(k));
     for( const auto& k: rcKeys ) if( in_rc.count(thf_rtrim(k)) ) thf_plan.rc_symbol[thf_rtrim(k)] = rc_product[thf_rtrim(k)];
 
     // records that the reactions need and that are not in the file
@@ -491,7 +525,7 @@ static void thf_make_plan( const TCStringArray& dcKeys, const TCStringArray& rcK
             auto& syms = reacdc ? thf_plan.rc_symbol : thf_plan.dc_symbol;
             if( syms.count(key) )
                 continue;
-            const std::string base = reacdc ? rc_product[key] : thf_key_symbol( thf_plan.dc_raw[key] );
+            const std::string base = reacdc ? rc_product[key] : dc_sym(key);
             std::string alias = base + "#" + thf_key_variant( reacdc ? thf_plan.rc_raw[key] : thf_plan.dc_raw[key] );
             for( int n=2; taken.count(alias); n++ )
                 alias = base + "#" + thf_key_variant( reacdc ? thf_plan.rc_raw[key] : thf_plan.dc_raw[key] ) + std::to_string(n);
