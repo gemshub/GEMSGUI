@@ -1199,6 +1199,12 @@ void TProfil::System2GEMS3K( const std::string key, int calcMode, const std::str
 {
     loadSystat( key.c_str() );
 
+    // A record without a stored result is calculated (AIA) first: else the files get no result (pH 0, G not computed)
+    if( !calcMode && !TSysEq::pm->ifCalcFlag() )
+    {
+        gui_logger->info( "Export: system {} has no stored result; it is calculated (AIA) first", key );
+        calcMode = 1;
+    }
     /*  Do we need recalculate system before? */
     if( calcMode )
     {

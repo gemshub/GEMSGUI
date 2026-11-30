@@ -2,6 +2,7 @@
 #include "GEMS3K/jsonconfig.h"
 #include "visor.h"
 #include "m_param.h"
+#include "m_syseq.h"
 #include "nodearray_gui.h"
 
 
@@ -221,12 +222,18 @@ void System2GEMS3K(const std::string& key, const std::string& files_dir, const E
     record_path += systemname+ "-dat.lst";
 
     TProfil::pm->loadSystat(packkey.c_str());
+    // A record without a stored result is calculated (AIA) first: else the files get no result (pH 0, G not computed)
+    int calc_mode = settings.calc_mode;
+    if( !calc_mode && !TSysEq::pm->ifCalcFlag() ) {
+        gui_logger->info("Export: system {} has no stored result; it is calculated (AIA) first", key);
+        calc_mode = 1;
+    }
     //  Do we need recalculate system before
-    if(settings.calc_mode)  {
+    if(calc_mode)  {
         MULTI *pmp = TMulti::sm->GetPM();
         double dTime=0.; int kTimeStep =0; double kTime=0.;
 
-        if(settings.calc_mode == 2) //NEED_GEM_SIA
+        if(calc_mode == 2) //NEED_GEM_SIA
             pmp->pNP = 1;
         else
             pmp->pNP = 0; //  NEED_GEM_AIA;
