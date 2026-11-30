@@ -736,6 +736,9 @@ QJsonArray TDComp::all_to_thermofun()
         }
 
         method = thf_convert_dcomp_TPMethods2(dcp->pct[2]);
+        // 'N' (no pressure correction) gives the ideal gas volume only to a gas; another species keeps its volume, so no method is written
+        if( dcp->pct[2] == CPM_OFF && !thf_convert_dcomp_class(dcp->PdcC).contains("1") )
+            method = QJsonObject();
         if( !method.empty() )
         {
             QJsonObject oTPMethods2;
