@@ -152,6 +152,13 @@ protected:
     void calc_tpcv_r( int q, int p, int CM, int CV );
     //  Calc volume if calc params of reaction
     void calc_tpcv_r2( int q, int p, int CM, int CV );
+
+    // How P changes G of a reaction-defined DC (see volumeChain)
+    enum class VolumeChain { Model, Own, Constant, None };
+    VolumeChain volumeChain( int q, double& V0 );
+    bool chainVolumeOf( int q, int j, double& V );
+    double dataPressure( double TC, double Pr, char CF );
+    void addConstantVolume( int q, double V, double Pfrom );
     void PronsPrep( const char *key );
 void PronsPrepOH( const char *key, int nICs, short *listAN );   // added by TW 28.03.2008 
 void calc_r_MRB( int q, int p, int CE, int CV );
