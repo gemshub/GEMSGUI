@@ -155,8 +155,9 @@ protected:
 
     // How P changes G of a reaction-defined DC (see volumeChain)
     enum class VolumeChain { Model, Own, Constant, None };
-    VolumeChain volumeChain( int q, double& V0 );
-    bool chainVolumeOf( int q, int j, double& V );
+    VolumeChain volumeChain( int q, double& V0, int p );
+    bool chainVolumeOf( int q, int j, double& V, int p );
+    void reactantWork( int p, double TC, double P, const char* dckey );
     double dataPressure( double TC, double Pr, char CF );
     void addConstantVolume( int q, double V, double Pfrom );
     void PronsPrep( const char *key );

@@ -754,7 +754,7 @@ TReacDC::RCthermo( int q, int p )
 
         if( rc[q].rDC[rc[q].nDC-1] == SRC_NEWDC )
         {
-            chain = volumeChain( q, V0 );
+            chain = volumeChain( q, V0, p );
             ods_link( q );
             if( chain != VolumeChain::Model )
             {
@@ -1043,7 +1043,7 @@ TReacDC::RCthermo( int q, int p )
 //  Constant - dV of the reaction and the volumes of all reactants at Tr, Pr give V0 = (dV - sum nu_i V_i)/nu;
 //  None     - no dV, or a reactant without a volume: V = 0, G does not change with P.
 // All but Model are calculated at the data pressure, then G changes by V0 (P - Pdata).
-TReacDC::VolumeChain TReacDC::volumeChain( int q, double& V0 )
+TReacDC::VolumeChain TReacDC::volumeChain( int q, double& V0, int p )
 {
     const int CM = toupper( rc[q].pct[0] );
     const int CE = toupper( rc[q].pct[1] );
@@ -1066,7 +1066,7 @@ TReacDC::VolumeChain TReacDC::volumeChain( int q, double& V0 )
     for( int j=0; j<rc[q].nDC-1; j++ )
     {
         double V = 0.;
-        if( !chainVolumeOf( q, j, V ) )
+        if( !chainVolumeOf( q, j, V, p ) )
             return VolumeChain::None;
         sum += rc[q].scDC[j] * V;
         scale += fabs( rc[q].scDC[j] * V );
@@ -1082,10 +1082,25 @@ TReacDC::VolumeChain TReacDC::volumeChain( int q, double& V0 )
     return VolumeChain::Constant;
 }
 
-// The volume at Tr, Pr of reactant j of reaction rc[q]; false if it has none.
-// A gas (in its standard state), H+ and e- have 0. Another DC gives the volume of its record if its methods give a volume.
-// A reaction-defined DC gives the volume of its own chain.
-bool TReacDC::chainVolumeOf( int q, int j, double& V )
+// Work slot p+1 at TC, P for a reactant of the reaction in slot p
+void TReacDC::reactantWork( int p, double TC, double P, const char* dckey )
+{
+    aW.ods_link( p+1 );
+    aW.set_zero( p+1 );
+    aW.twp->P = P;
+    aW.twp->TC = TC;
+    aW.twp->T = TC + C_to_K;
+    aW.twp->RT = R_CONSTANT * aW.twp->T;
+    aW.twp->unE = aW.WW(p).unE;
+    aW.twp->unV = aW.WW(p).unV;
+    memcpy( aW.twp->DRkey, dckey, DC_RKLEN );
+    aSta.Temp = -1000.;   // water is calculated again at TC, P
+}
+
+// The volume at Tr, Pr of reactant j of reaction rc[q] (in work slot p); false if it has none.
+// A gas (in its standard state), H+ and e- have 0. Another DC whose methods give a volume: the volume of its record,
+// else the volume calculated at Tr, Pr. A reaction-defined DC: the volume of its own chain at Tr, Pr.
+bool TReacDC::chainVolumeOf( int q, int j, double& V, int p )
 {
     time_t tim;
     char dckey[DC_RKLEN + 10];
@@ -1094,6 +1109,7 @@ bool TReacDC::chainVolumeOf( int q, int j, double& V )
     dckey[DC_RKLEN] = 0;
     if( dckey[0] == CP_GAS || dckey[0] == CP_GASI )
         return true;
+    const bool on_sat_curve = aSpc.on_sat_curve;
     switch( rc[q].rDC[j] )
     {
     case SRC_FICT:
@@ -1118,9 +1134,24 @@ bool TReacDC::chainVolumeOf( int q, int j, double& V )
         default:
             break;
         }
-        if( !hasVolume || IsFloatEmpty( aDC->dcp->mVs[0] ) )
+        if( !hasVolume )
             return false;
-        V = aDC->dcp->mVs[0];
+        if( !IsFloatEmpty( aDC->dcp->mVs[0] ) )
+        {
+            V = aDC->dcp->mVs[0];
+            return true;
+        }
+        // no volume in the record: the one its methods give at Tr, Pr
+        reactantWork( p, rc[q].TCst, rc[q].Pst, dckey );
+        aW.twp->pSD = SRC_DCOMP;
+        aW.twp->pTM = S_ON;
+        aW.twp->Pst = aDC->dcp->Pst;
+        aW.twp->TCst = aDC->dcp->TCst;
+        aDC->DCthermo( 0, p+1 );
+        V = aW.twp->V;
+        aW.ods_link( p );
+        aSpc.on_sat_curve = on_sat_curve;
+        aSta.Temp = -1000.;
         return true;
     }
     case SRC_REACDC:
@@ -1128,16 +1159,24 @@ bool TReacDC::chainVolumeOf( int q, int j, double& V )
         ods_link( q+1 );
         TryRecInp( dckey, tim, q+1 );
         double V0 = 0.;
-        const auto chain = volumeChain( q+1, V0 );
+        const auto chain = volumeChain( q+1, V0, p+1 );
+        if( chain == VolumeChain::Model )
+        {   // the volume of its chain at Tr, Pr
+            ods_link( q+1 );
+            reactantWork( p, rc[q].TCst, rc[q].Pst, dckey );
+            aW.twp->pSD = SRC_REACDC;
+            aW.twp->pTM = S_OFF;
+            aW.twp->Pst = rc[q+1].Pst;
+            aW.twp->TCst = rc[q+1].TCst;
+            RCthermo( q+1, p+1 );
+            V0 = aW.twp->V;
+            aW.ods_link( p );
+            aSpc.on_sat_curve = on_sat_curve;
+            aSta.Temp = -1000.;
+        }
         ods_link( q );
         if( chain == VolumeChain::None )
             return false;
-        if( chain == VolumeChain::Model )
-        {
-            if( IsFloatEmpty( rc[q+1].Vs[1] ) )
-                return false;
-            V0 = rc[q+1].Vs[1];
-        }
         V = V0;
         return true;
     }
@@ -1146,8 +1185,8 @@ bool TReacDC::chainVolumeOf( int q, int j, double& V )
     }
 }
 
-// The pressure of the data of a reaction at TC: the largest of Pr and the saturation pressure of water;
-// above the critical T, the critical pressure, raised to where water has 420 kg/m3 (as ThermoFun).
+// The pressure of the data of a reaction at TC: the largest of Pr and the saturation pressure of water
+// (above the critical T, the critical pressure), raised to where water has 420 kg/m3 (as ThermoFun).
 double TReacDC::dataPressure( double TC, double Pr, char CF )
 {
     const double TcrC = 647.096 - C_to_K, Pcr = 220.64, rho_min = 0.420;  // C, bar, g/cm3
@@ -1173,23 +1212,22 @@ double TReacDC::dataPressure( double TC, double Pr, char CF )
         P = std::max( Pr, aSta.Pres );
     }
     else
-    {
         P = std::max( Pr, Pcr );
-        if( density( P ) < rho_min )
+    // liquid water below 350 C is denser than rho_min
+    if( TC >= 350. && density( P ) < rho_min )
+    {
+        double low = P, high = 2. * P;
+        while( density( high ) < rho_min && high < 1e6 )
         {
-            double low = P, high = 2. * P;
-            while( density( high ) < rho_min && high < 1e6 )
-            {
-                low = high;
-                high *= 2.;
-            }
-            while( high - low > 1e-10 * high )
-            {
-                const double middle = 0.5 * ( low + high );
-                ( density( middle ) < rho_min ? low : high ) = middle;
-            }
-            P = high;
+            low = high;
+            high *= 2.;
         }
+        while( high - low > 1e-10 * high )
+        {
+            const double middle = 0.5 * ( low + high );
+            ( density( middle ) < rho_min ? low : high ) = middle;
+        }
+        P = high;
     }
     aSpc.on_sat_curve = on_sat_curve;
     aSta.Temp = -1000.;   // the next calculation of water does not use these values
