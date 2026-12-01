@@ -1053,6 +1053,30 @@ void TReacDC::calc_lgk_r( int q, int p, int CE, int /*CV*/ )
     dSr = rc[q].Ss[0];
     dCpr = rc[q].Cps[0];
     lgK = rc[q].Ks[1];
+    // An empty dHr, dSr or dCpr is completed at Tr from the given values, as in ThermoFun:
+    // no dCpr is 0; no dHr is 0 (log K only), or dGr + Tr*dSr if dSr is given; no dSr is (dHr - dGr)/Tr.
+    if( CE == CTM_EK0 || CE == CTM_EK1 || CE == CTM_EK2 || CE == CTM_EK3 )
+    {
+        const bool noG = IsDoubleEmpty( rc[q].Gs[0] ), noK = IsDoubleEmpty( rc[q].Ks[1] );
+        if( !noG || !noK )
+        {
+            const double dGr0 = noG ? -Rln10 * Tr * lgK : rc[q].Gs[0];
+            const bool noH = IsDoubleEmpty( rc[q].Hs[0] ), noS = IsFloatEmpty( rc[q].Ss[0] );
+            if( IsFloatEmpty( rc[q].Cps[0] ) )
+                dCpr = 0.0;
+            if( noH && !noS )
+                dHr = dGr0 + Tr * dSr;
+            else
+            {
+                if( noH )
+                    dHr = 0.0;
+                if( noS )
+                    dSr = ( dHr - dGr0 ) / Tr;
+            }
+            if( noK )
+                lgK = -dGr0 / ( Rln10 * Tr );
+        }
+    }
 //    if( ( CE == CTM_LGK || CE == CTM_LGX || CE == CTM_EK1 || CE == CTM_EK2
 //            || CE == CTM_EK3 ) && rc[q].pKt )
     // Re-written by KD on 15.07.03 to implement partial 1,2 and 3 term
