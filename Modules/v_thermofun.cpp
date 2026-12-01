@@ -900,8 +900,13 @@ QJsonArray TReacDC::all_to_thermofun( QJsonArray& subsArray )
                                                        {"values",QJsonArray({rcp->Hs[0]})}});
         reaction_data["drsm_entropy"] = QJsonObject( {{"units",QJsonArray({"J/(mol*K)"})},
                                                       {"values",QJsonArray({rcp->Ss[0]})}});
+        // GEMS gives a reaction-defined solid without a pressure correction the term V (P - Pst) of its own molar volume V.
+        // A constant reaction volume equal to the coefficient of the solid times V gives the same G and H.
+        const double nuSolid = ( rcp->scDC && rcp->nDC > 0 ) ? rcp->scDC[rcp->nDC-1] : 0.;
+        const bool solidVolume = rcp->pstate[0] == CP_SOLID && toupper( rcp->pct[2] ) == CPM_OFF
+                                 && !IsDoubleEmpty( rcp->Vs[1] ) && rcp->Vs[1] != 0. && nuSolid != 0.;
         reaction_data["drsm_volume"] = QJsonObject( {{"units",QJsonArray({"J/bar"})},
-                                                     {"values",QJsonArray({rcp->Vs[0]})}});
+                                                     {"values",QJsonArray({ solidVolume ? rcp->Vs[1]*nuSolid : rcp->Vs[0] })}});
         QJsonArray datasources;
         for(int isd=0; isd<rcp->Nsd; isd++)
             datasources.append( thf_string(rcp->sdref[isd],V_SD_RKLEN).c_str() );
@@ -921,7 +926,10 @@ QJsonArray TReacDC::all_to_thermofun( QJsonArray& subsArray )
         {
             QJsonObject oTPMethods0;
             oTPMethods0["method"] = method;
-            if( rcp->pKt )
+            // the extrapolation methods (0 to 3) of GEMS make their own coefficients from S, H and Cp; the stored ones are not used
+            const char CE = toupper( rcp->pct[1] );
+            const bool extrapolation = CE == CTM_EK0 || CE == CTM_EK1 || CE == CTM_EK2 || CE == CTM_EK3;
+            if( rcp->pKt && !extrapolation )
             {
                 QJsonObject opKt = thf_object( "values", rcp->pKt, MAXCPCOEF );
                 oTPMethods0["logk_ft_coeffs"] = opKt;
@@ -1002,6 +1010,8 @@ QJsonArray TReacDC::all_to_thermofun( QJsonArray& subsArray )
         }
 
         method = thf_convert_reacdc_TPMethods2(rcp->pct[2]);
+        if( solidVolume )
+            method = thf_convert_reacdc_TPMethods2( CPM_CON );
         // GEMS adds no volume term to a Ryzhenko-Bryzgalin or a Marshall-Franck reaction: its pressure dependence is in the model
         if( toupper( rcp->pct[1] ) == CTM_MRB || toupper( rcp->pct[1] ) == CTM_DKR )
             method = QJsonObject();
