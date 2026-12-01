@@ -967,6 +967,37 @@ QJsonArray TReacDC::all_to_thermofun( QJsonArray& subsArray )
                 else
                     oTPMethods1["dr_marshall_franck_coeffs"] = thf_object( "values", rcp->DSt, MAXCPCOEF );
             }
+            if( method.contains("8") && rcp->logK && rcp->TCint && rcp->nTp > 0 )
+            {
+                // The log K table of GEMS: one row per pressure, one column per temperature; linear interpolation.
+                // With 2 or fewer pressure points GEMS uses the first row at every pressure, so only that row is written.
+                const int nT = rcp->nTp;
+                const int nP = ( rcp->nPp > 2 && rcp->Pint ) ? rcp->nPp : 1;
+                QJsonArray temperatures, pressures, logK;
+                for( int it = 0; it < nT; it++ )
+                    temperatures.append( rcp->TCint[it] + 273.15 );
+                for( int ip = 0; ip < nP; ip++ )
+                {
+                    if( nP > 1 )
+                        pressures.append( rcp->Pint[ip] * 1e05 );
+                    for( int it = 0; it < nT; it++ )
+                        logK.append( rcp->logK[ ip*nT + it ] );
+                }
+                QJsonObject table( {{"temperatures", temperatures}, {"logK", logK}} );
+                if( nP > 1 )
+                    table["pressures"] = pressures;
+                oTPMethods1["tp_table"] = table;
+                oTPMethods1["interpolation"] = "lagrange";
+                oTPMethods1["interpolation_order"] = 1;
+                // the limits are those of the table (TCint holds the grid, not an interval)
+                QJsonObject limits( {{"lowerT", rcp->TCint[0]+273.15 }, {"upperT", rcp->TCint[nT-1]+273.15 }} );
+                if( nP > 1 )
+                {
+                    limits["lowerP"] = rcp->Pint[0]*1e05;
+                    limits["upperP"] = rcp->Pint[nP-1]*1e05;
+                }
+                oTPMethods1["limitsTP"] = limits;
+            }
             arrTPMethods.append(oTPMethods1);
         }
 
