@@ -30,6 +30,8 @@
 #include "m_icomp.h"
 #include "m_compos.h"
 #include "m_reacdc.h"
+
+extern bool thf_water_nea_reference;   // v_thermofun.cpp: the export wrote a water record with the NEA reference
 #include "m_sdata.h"
 #include "m_const.h"
 #include "m_proces.h"
@@ -1364,6 +1366,9 @@ void TProfil::generate_ThermoFun_input_file_stream(std::iostream &stream, bool c
     auto subst_arr = TDComp::pm->all_to_thermofun();
     thermo_data["reactions"] = TReacDC::pm->all_to_thermofun(subst_arr);
     thermo_data["substances"] = subst_arr;
+    // GEMS takes the water reference of the water record: the NEA triple point for code 'E', else that of HK74 (the ThermoFun default)
+    if( thf_water_nea_reference )
+        thermo_data["conventions"] = QJsonObject( {{"water_triple_point_reference", "NEA_HGK"}} );
     QJsonDocument saveDoc(thermo_data);
     auto json_str = saveDoc.toJson((compact ? QJsonDocument::Compact :QJsonDocument::Indented)).toStdString();
     stream << json_str << std::endl;

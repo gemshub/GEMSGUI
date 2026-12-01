@@ -294,6 +294,10 @@ static std::string thf_rtrim(std::string str)
 /// (the checks of the export read it)
 std::vector<std::string> thf_exported_keys;
 
+/// True if the last export wrote a water solvent record with the NEA triple-point reference of water (code 'E'),
+/// as GEMS uses it for that record; the file then names this convention for ThermoFun
+bool thf_water_nea_reference = false;
+
 /// The key of a record as a text without the blanks at the end
 static std::string thf_key_symbol( const std::string& raw )
 {
@@ -646,6 +650,7 @@ QJsonArray TDComp::all_to_thermofun()
     TReacDC::pm->thf_keys( aRC1 );
 
     thf_exported_keys.clear();
+    thf_water_nea_reference = false;
     thf_make_plan( aDC1, aRC1 );
     for( const auto& plan_key: thf_plan.dc_order )
     {
@@ -696,7 +701,11 @@ QJsonArray TDComp::all_to_thermofun()
         auto method = thf_convert_dcomp_TPMethods0(dcp->pct[0]);
         // special case for water solvent
         if ( dcp->PdcC == 'W')
+        {
             method = thf_convert_dcomp_TPMethods0('J');
+            if( toupper( dcp->pct[3] ) == CEM_H2O_NEA_HGK )
+                thf_water_nea_reference = true;
+        }
         auto method0 = method;
         if( !method.empty() )
         {
