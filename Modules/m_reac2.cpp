@@ -23,6 +23,13 @@
 #include "s_formula.h"
 #include "GEMS3K/num_methods.h"
 
+// True for an empty value (FLOAT_EMPTY or DOUBLE_EMPTY) kept in a double
+static bool emptyValue( double v )
+{
+    return v > 0. && v <= FLOAT_EMPTY;
+}
+
+
 
 //-----------------------------------------------------------------
 // Calculates coefficients A0 to A6 of logK=f(T)
@@ -690,6 +697,40 @@ STAGE2:
         Cp += rcp->scDC[i]*rcp->ParDC[i][_Cps_];
         V  += rcp->scDC[i]*rcp->ParDC[i][_Vs_];
     }
+    // An empty dHr, dSr or dCpr: from the stored values of the species and of the other reactants,
+    // if all of them give one (as in ThermoFun)
+    {
+        const int n = rcp->nDC - 1;
+        auto fromSpecies = [&]( int col, double own, double sumOthers, double& dX )
+        {
+            if( emptyValue( own ) )
+                return false;
+            for( int j=0; j<n; j++ )
+                if( emptyValue( rcp->ParDC[j][col] ) )
+                    return false;
+            dX = rcp->scDC[n] * own + sumOthers;
+            return true;
+        };
+        double dX = 0.;
+        if( !stH && fromSpecies( _Hs_, rcp->Hs[1], H, dX ) )
+        {
+            rcp->Hs[0] = dX;
+            stH = 1;
+        }
+        if( !stS && fromSpecies( _Ss_, rcp->Ss[1], S, dX ) )
+        {
+            rcp->Ss[0] = (float)dX;
+            stS = 1;
+        }
+        if( IsFloatEmpty( rcp->Cps[0] ) && fromSpecies( _Cps_, rcp->Cps[1], Cp, dX ) )
+            rcp->Cps[0] = (float)dX;
+        // log K only: dHr = 0
+        if( stG && !stH && !stS )
+        {
+            rcp->Hs[0] = 0.;
+            stH = 1;
+        }
+    }
     if( stG && stH && !stS )
         rcp->Ss[0] = ( rcp->Hs[0] - rcp->Gs[0] ) / T;
     else if( stG && !stH && stS )
@@ -1014,6 +1055,51 @@ void TReacDC::calc_tphkf_r( int q, int p )
 
 //-----------------------------------------------------------------
 // Calculation of d(reaction) from logK = f(T)
+// dX of reaction rc[q] at Tr (X = H, S or Cp: column _Hs_, _Ss_ or _Cps_) from the stored values of
+// the species it defines and of its other reactants; false if one of them has no value
+bool TReacDC::storedReactionDelta( int q, int col, double& dX )
+{
+    const int n = rc[q].nDC - 1;
+    const double own = ( col == _Hs_ ) ? rc[q].Hs[1] : ( col == _Ss_ ) ? (double)rc[q].Ss[1] : (double)rc[q].Cps[1];
+    if( emptyValue( own ) )
+        return false;
+    double sum = rc[q].scDC[n] * own;
+    TDComp* aDC = dynamic_cast<TDComp *>( aMod[RT_DCOMP].get() );
+    time_t tim;
+    char dckey[DC_RKLEN + 10];
+    bool ok = true;
+    for( int j=0; j<n && ok; j++ )
+    {
+        strncpy( dckey, rc[q].DCk[j], DC_RKLEN );
+        dckey[DC_RKLEN] = 0;
+        double v = 0.;
+        switch( rc[q].rDC[j] )
+        {
+        case SRC_FICT:
+            break;
+        case SRC_DCOMP:
+            aDC->ods_link( 0 );
+            aDC->TryRecInp( dckey, tim, 0 );
+            v = ( col == _Hs_ ) ? aDC->dcp->Hs[0] : ( col == _Ss_ ) ? (double)aDC->dcp->Ss[0] : (double)aDC->dcp->Cps[0];
+            break;
+        case SRC_REACDC:
+            ods_link( q+1 );
+            TryRecInp( dckey, tim, q+1 );
+            v = ( col == _Hs_ ) ? rc[q+1].Hs[1] : ( col == _Ss_ ) ? (double)rc[q+1].Ss[1] : (double)rc[q+1].Cps[1];
+            ods_link( q );
+            break;
+        default:
+            ok = false;
+        }
+        if( emptyValue( v ) )
+            ok = false;
+        sum += rc[q].scDC[j] * v;
+    }
+    if( ok )
+        dX = sum;
+    return ok;
+}
+
 void TReacDC::calc_lgk_r( int q, int p, int CE, int /*CV*/ )
 {
     double Rln10, T, lnT, T_2, T_05, /*T_15,*/ T_3, /*DH,*/ Tr, //dGr_d,
@@ -1053,16 +1139,34 @@ void TReacDC::calc_lgk_r( int q, int p, int CE, int /*CV*/ )
     dSr = rc[q].Ss[0];
     dCpr = rc[q].Cps[0];
     lgK = rc[q].Ks[1];
-    // An empty dHr, dSr or dCpr is completed at Tr from the given values, as in ThermoFun:
-    // no dCpr is 0; no dHr is 0 (log K only), or dGr + Tr*dSr if dSr is given; no dSr is (dHr - dGr)/Tr.
+    // An empty dHr, dSr or dCpr is completed at Tr, as in ThermoFun: from the stored values of the species
+    // and of the other reactants if all of them give one; else no dCpr is 0, no dHr is 0 (log K only) or
+    // dGr + Tr*dSr if dSr is given, and no dSr is (dHr - dGr)/Tr.
     if( CE == CTM_EK0 || CE == CTM_EK1 || CE == CTM_EK2 || CE == CTM_EK3 )
     {
         const bool noG = IsDoubleEmpty( rc[q].Gs[0] ), noK = IsDoubleEmpty( rc[q].Ks[1] );
         if( !noG || !noK )
         {
             const double dGr0 = noG ? -Rln10 * Tr * lgK : rc[q].Gs[0];
-            const bool noH = IsDoubleEmpty( rc[q].Hs[0] ), noS = IsFloatEmpty( rc[q].Ss[0] );
-            if( IsFloatEmpty( rc[q].Cps[0] ) )
+            bool noH = IsDoubleEmpty( rc[q].Hs[0] ), noS = IsFloatEmpty( rc[q].Ss[0] );
+            bool noCp = IsFloatEmpty( rc[q].Cps[0] );
+            double stored = 0.;
+            if( noH && storedReactionDelta( q, _Hs_, stored ) )
+            {
+                dHr = stored;
+                noH = false;
+            }
+            if( noS && storedReactionDelta( q, _Ss_, stored ) )
+            {
+                dSr = stored;
+                noS = false;
+            }
+            if( noCp && storedReactionDelta( q, _Cps_, stored ) )
+            {
+                dCpr = stored;
+                noCp = false;
+            }
+            if( noCp )
                 dCpr = 0.0;
             if( noH && !noS )
                 dHr = dGr0 + Tr * dSr;

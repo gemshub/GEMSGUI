@@ -160,6 +160,7 @@ protected:
     void reactantWork( int p, double TC, double P, const char* dckey );
     double dataPressure( double TC, double Pr, char CF );
     void addConstantVolume( int q, double V, double Pfrom );
+    bool storedReactionDelta( int q, int col, double& dX );
     void PronsPrep( const char *key );
 void PronsPrepOH( const char *key, int nICs, short *listAN );   // added by TW 28.03.2008 
 void calc_r_MRB( int q, int p, int CE, int CV );
