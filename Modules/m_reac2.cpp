@@ -579,7 +579,7 @@ NEXT:
 //  from reaction deltas and properties of other involved components
 void TReacDC::Recalc_rDCN( double /*foS*/ )
 {
-    double  LK, RR, R_T, T, G=0.0, H=0.0, S=0.0, Cp=0.0, V=0.0;
+    double  LK, RR, R_T, T, G=0.0, H=0.0, S=0.0, Cp=0.0, V=0.0, Vabs=0.0;
     int i;
     int stG, stH, stS, stK, stLK;
 
@@ -696,6 +696,7 @@ STAGE2:
         S  += rcp->scDC[i]*rcp->ParDC[i][_Ss_];
         Cp += rcp->scDC[i]*rcp->ParDC[i][_Cps_];
         V  += rcp->scDC[i]*rcp->ParDC[i][_Vs_];
+        Vabs += fabs( rcp->scDC[i]*rcp->ParDC[i][_Vs_] );
     }
     // An empty dHr, dSr or dCpr: from the stored values of the species and of the other reactants,
     // if all of them give one (as in ThermoFun)
@@ -759,8 +760,12 @@ STAGE2:
                      (rcp->Ss[0] - S)/rcp->scDC[rcp->nDC-1];
     rcp->Cps[1] = rcp->ParDC[rcp->nDC-1][_Cps_] =
                       (rcp->Cps[0] - Cp)/rcp->scDC[rcp->nDC-1];
-    rcp->Vs[1]  = rcp->ParDC[rcp->nDC-1][_Vs_] =
-                      (rcp->Vs[0] - V)/rcp->scDC[rcp->nDC-1];
+    double Vsp = (rcp->Vs[0] - V)/rcp->scDC[rcp->nDC-1];
+    // dVr and the volumes are float numbers: a species volume that is only rounding is 0
+    double Vscale = std::max( Vabs, fabs( (double)rcp->Vs[0] ) );
+    if( fabs( Vsp*rcp->scDC[rcp->nDC-1] ) <= 1e-6*Vscale || fabs( Vsp ) < 1e-12 )
+        Vsp = 0.;
+    rcp->Vs[1]  = rcp->ParDC[rcp->nDC-1][_Vs_] = Vsp;
 
 }
 
