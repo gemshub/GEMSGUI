@@ -674,7 +674,7 @@ TReacDC::RCthermo( int q, int p )
     // T and P, so that it does not jump at 25 C (a reactant without a volume method has no volume).
     bool stdTP = false;
     if (CE != CTM_IKZ)  // Provisional for Lagrange logK interpolation; to calculate logK if T, P are close to std - DM 17-02-2025
-        stdTP = fabs( aW.twp->T - 298.15 ) < 0.01 && fabs(aW.twp->P-1.) < 0.01;
+        stdTP = sameReference( aW.twp->TC, aW.twp->P, rc[q].TCst, rc[q].Pst );  // at the reaction's own Tr, Pr
     auto useStored = [&]( bool withVolume )
     {
         TPWORK& w = aW.WW(p);
@@ -1080,6 +1080,41 @@ TReacDC::VolumeChain TReacDC::volumeChain( int q, double& V0, int p )
     if( fabs( V0 * nu ) <= 1e-6 * scale || fabs( V0 ) < 1e-12 )
         V0 = 0.;
     return VolumeChain::Constant;
+}
+
+// True if two reference conditions (C, bar) are the same
+bool TReacDC::sameReference( double TC1, double P1, double TC2, double P2 )
+{
+    return fabs( TC1 - TC2 ) < 0.01 && fabs( P1 - P2 ) < 0.01;
+}
+
+// Properties of reactant j of reaction rc[q] at the reaction's Tr, Pr, calculated with its own methods, in work slot p+1.
+// The record of the reactant is already read: a DComp in slot 0, a ReacDC in slot q+1.
+void TReacDC::reactantAtTr( int q, int j, int p, const char* dckey )
+{
+    const bool on_sat_curve = aSpc.on_sat_curve;
+    reactantWork( p, rc[q].TCst, rc[q].Pst, dckey );
+    if( rc[q].rDC[j] == SRC_DCOMP )
+    {
+        TDComp* aDC = dynamic_cast<TDComp *>( aMod[RT_DCOMP].get() );
+        aW.twp->pSD = SRC_DCOMP;
+        aW.twp->pTM = S_ON;
+        aW.twp->Pst = aDC->dcp->Pst;
+        aW.twp->TCst = aDC->dcp->TCst;
+        aDC->DCthermo( 0, p+1 );
+    }
+    else
+    {
+        aW.twp->pSD = SRC_REACDC;
+        aW.twp->pTM = S_OFF;
+        aW.twp->Pst = rc[q+1].Pst;
+        aW.twp->TCst = rc[q+1].TCst;
+        RCthermo( q+1, p+1 );
+        ods_link( q );
+    }
+    aW.ods_link( p );
+    aSpc.on_sat_curve = on_sat_curve;
+    aSta.Temp = -1000.;
 }
 
 // Work slot p+1 at TC, P for a reactant of the reaction in slot p
