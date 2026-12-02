@@ -1403,6 +1403,8 @@ void TDComp::TryRecInp( const char *key_, time_t& time_s, int q, bool save )
         time_s = db->Rtime();
         if(aObj[ o_dcsdref ]->GetN() != dc[q].Nsd) {
             gui_logger->warn("record {} illegal Nsd {}", str_key, dc[q].Nsd);
+            // use the real size of the list, else the next record read into this slot writes past it
+            dc[q].Nsd = static_cast<short>( aObj[ o_dcsdref ]->GetN() );
         }
         return;
     case UNDF_:

@@ -2038,6 +2038,8 @@ TReacDC::TryRecInp( const char *key_, time_t& time_s, int q, bool save )
         time_s = db->Rtime();
         if(aObj[ o_resdref ]->GetN() != rc[q].Nsd) {
             gui_logger->warn("record {} illegal Nsd {}", str_key, rc[q].Nsd);
+            // use the real size of the list, else the next record read into this slot writes past it
+            rc[q].Nsd = static_cast<short>( aObj[ o_resdref ]->GetN() );
         }
         return;
     case UNDF_:
