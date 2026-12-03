@@ -16,10 +16,10 @@ dependencies:
   - 7zip  # [win]
   # GEMS3K and Optima are built from the gemshub repositories (.github/scripts/build-gems3k-optima.sh);
   # only what they need is installed here
-  - thermofun>=0.7.1,<1  # older versions mix up cached values between pressures
+  - thermofun>=2.1.0,<3
   - spdlog
   - nlohmann_json
-  - eigen>=3.4
+  - eigen>=3.4,<5  # ThermoFun headers do not compile with Eigen 5
   - cppzmq
   - mesa-libgl-devel-conda-x86_64 # [unix]
   - qt6-main=6.10.2 # [not win]
