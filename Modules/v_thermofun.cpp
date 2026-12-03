@@ -1051,6 +1051,13 @@ QJsonArray TReacDC::all_to_thermofun( QJsonArray& subsArray )
                         pressures.append( rcp->Pint[ip] * 1e05 );
                     for( int it = 0; it < nT; it++ )
                         logK.append( rcp->logK[ ip*nT + it ] );
+                    if( nT == 1 )
+                        logK.append( rcp->logK[ ip ] );
+                }
+                if( nT == 1 )
+                {   // ThermoFun needs two temperatures: the same log K is written 0.01 K higher; the limits stay at the one temperature
+                    temperatures.append( rcp->TCint[0] + 273.15 + 0.01 );
+                    gui_logger->warn("ThermoFun export: ReacDC {}: its log K table has one temperature and is valid only there", species_symbol );
                 }
                 QJsonObject table( {{"temperatures", temperatures}, {"logK", logK}} );
                 if( nP > 1 )
