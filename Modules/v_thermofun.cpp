@@ -405,6 +405,7 @@ struct ThfPlan
     std::map<std::string, std::string> dc_symbol, rc_symbol;    // key -> symbol in the file
     std::map<std::string, std::string> dc_raw, rc_raw;          // key -> key as the database gives it
     std::set<std::string> dc_db, rc_db;
+    std::set<std::string> dc_used;                              // keys of the DComps of the project or system
     std::map<std::string, std::string> aliased;                 // key -> symbol, for the records written with another symbol
 
     /// The record of the database for the key of a reactant: the same key, or the key that differs where one has '_'
@@ -478,10 +479,13 @@ static void thf_make_plan( const TCStringArray& dcKeys, const TCStringArray& rcK
     const auto usedRc = ThfProjectRecords::resolve( used.reacdc_keys, thf_plan.rc_db );
 
     std::set<std::string> taken;                 // symbols in the file
+    std::set<std::string> takenNames;            // the names in GEMS of the used records, without the added "(g)"
     std::set<std::string> in_dc, in_rc;
     for( const auto& k: usedDc )
     {
         in_dc.insert(k);
+        thf_plan.dc_used.insert(k);
+        takenNames.insert( thf_key_symbol( thf_plan.dc_raw[k] ) );
         if( !taken.insert( dc_sym(k) ).second )
         {   // the symbol is taken (CO2 of a gas phase and CO2(g) give the same one): another symbol
             const std::string base = dc_sym(k) + "#" + thf_key_variant( thf_plan.dc_raw[k] );
@@ -502,8 +506,22 @@ static void thf_make_plan( const TCStringArray& dcKeys, const TCStringArray& rcK
         {
             if( ( thf_key_symbol(thf_plan.rc_raw[k]) == thf_key_symbol(rc_reactants[k].empty() ? thf_plan.rc_raw[k] : rc_reactants[k].back()) ) != bool(own) )
                 continue;
+            const std::string name = thf_key_symbol( rc_reactants[k].empty() ? thf_plan.rc_raw[k] : rc_reactants[k].back() );
+            const bool newName = takenNames.insert( name ).second;
             if( taken.insert( rc_product[k] ).second )
                 in_rc.insert(k);
+            else if( newName )
+            {   // the names in GEMS are different, only the "(g)" makes the symbols equal: another symbol
+                const std::string base = rc_product[k] + "#" + thf_key_variant( thf_plan.rc_raw[k] );
+                std::string alias = base;
+                for( int n=2; !taken.insert( alias ).second; n++ )
+                    alias = base + std::to_string(n);
+                gui_logger->warn("ThermoFun export: two records of the system have the symbol {}: ReacDC {} is written as {}",
+                                 rc_product[k], k, alias);
+                rc_product[k] = alias;
+                thf_plan.aliased[k] = alias;
+                in_rc.insert(k);
+            }
             else
                 gui_logger->warn("ThermoFun export: ReacDC {} is skipped: the symbol {} is already written for a record of the system",
                                  k, rc_product[k]);
@@ -660,6 +678,8 @@ QJsonArray TDComp::all_to_thermofun()
 
     thf_exported_keys.clear();
     thf_water_reference.clear();
+    std::string waterKey;            // the record that gives the water reference
+    bool waterIsUsed = false;        // it is a record of the project or system
     thf_make_plan( aDC1, aRC1 );
     for( const auto& plan_key: thf_plan.dc_order )
     {
@@ -712,7 +732,28 @@ QJsonArray TDComp::all_to_thermofun()
         if ( dcp->PdcC == 'W')
         {
             method = thf_convert_dcomp_TPMethods0('J');
-            thf_water_reference = ( toupper( dcp->pct[3] ) == CEM_H2O_NEA_HGK ) ? "NEA_HGK" : "HKF_HGK_1974";
+            // the file has one water reference: that of the water of the project or system, else of the first water
+            const std::string reference = ( toupper( dcp->pct[3] ) == CEM_H2O_NEA_HGK ) ? "NEA_HGK" : "HKF_HGK_1974";
+            const bool usedWater = thf_plan.dc_used.count( plan_key ) > 0;
+            if( thf_water_reference.empty() )
+            {
+                thf_water_reference = reference;
+                waterKey = plan_key;
+                waterIsUsed = usedWater;
+            }
+            else
+            {
+                const bool replace = usedWater && !waterIsUsed;
+                if( reference != thf_water_reference )
+                    gui_logger->warn("ThermoFun export: the water records {} ({}) and {} ({}) have different references; the file has that of {}",
+                                     waterKey, thf_water_reference, plan_key, reference, replace ? plan_key : waterKey);
+                if( replace )
+                {
+                    thf_water_reference = reference;
+                    waterKey = plan_key;
+                    waterIsUsed = true;
+                }
+            }
         }
         auto method0 = method;
         if( !method.empty() )
@@ -1023,6 +1064,11 @@ QJsonArray TReacDC::all_to_thermofun( QJsonArray& subsArray )
                 {
                     limits["lowerP"] = rcp->Pint[0]*1e05;
                     limits["upperP"] = rcp->Pint[nP-1]*1e05;
+                }
+                else if( rcp->nPp < 2 && rcp->Pint && rcp->Pint[1] > rcp->Pint[0] )
+                {   // GEMS uses a table with one pressure in this interval only
+                    limits["lowerP"] = rcp->Pint[0]*1e05;
+                    limits["upperP"] = rcp->Pint[1]*1e05;
                 }
                 oTPMethods1["limitsTP"] = limits;
             }
