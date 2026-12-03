@@ -1885,8 +1885,8 @@ The full list, with the settings that have no effect, is in the GEMS3K
         </tr>
         <tr>
           <td style="vertical-align: top;"><tt>pa_IpmBalanceStep</tt></td>
-          <td style="vertical-align: top;">2</td>
-          <td style="vertical-align: top;">After each step, the GEMS3K IPM solver adds a small correction that restores the mass balance. 2 = the correction is solved on its own, with each element scaled to the same size; a species below 1e-10 of its phase gets no correction, except when only such species hold an element. A pure phase, or a phase that holds below 1e-10 of each of its elements, gets no correction while the step makes it smaller. If nothing in the system fixes the redox state and each element has one valence in all species (no H2 or O2), the hydrogen balance follows from the oxygen and charge balances. 3 = as 2, but only after a step that leaves the balance outside its tolerance. 1 = the correction uses the equations of the step. 0 = off.</td>
+          <td style="vertical-align: top;">3</td>
+          <td style="vertical-align: top;">After a step, the GEMS3K IPM solver can add a small correction that restores the mass balance. 2 = the correction is solved on its own, with each element scaled to the same size; a species below 1e-10 of its phase gets no correction, except when only such species hold an element. A pure phase, or a phase that holds below 1e-10 of each of its elements, gets no correction while the step makes it smaller. If nothing in the system fixes the redox state and each element has one valence in all species (no H2 or O2), the hydrogen balance follows from the oxygen and charge balances. 3 = as 2, but only after a step that leaves the balance outside its tolerance (default). 1 = the correction uses the equations of the step. 0 = off.</td>
         </tr>
         <tr>
           <td style="vertical-align: top;"><tt>pa_PsscCleanupBudget</tt></td>
@@ -1917,6 +1917,16 @@ The full list, with the settings that have no effect, is in the GEMS3K
           <td style="vertical-align: top;"><tt>pa_IpmWarmAbsent</tt></td>
           <td style="vertical-align: top;">1 (on)</td>
           <td style="vertical-align: top;">After a warm GEMS3K IPM calculation, the solver checks each absent solid solution with its exact stability index. If a solid solution must form, the calculation is solved again from a cold start. A phase that the input holds at zero is not checked. 0 = off.</td>
+        </tr>
+        <tr>
+          <td style="vertical-align: top;"><tt>pa_IpmFullStep</tt></td>
+          <td style="vertical-align: top;">1e-4 (on)</td>
+          <td style="vertical-align: top;">Near the solution, the GEMS3K IPM solver takes the full step and does not search for the step length. The solver does this when its convergence criterion is below this value. If an amount limits the step, the solver searches for the step length as usual. 0 = off.</td>
+        </tr>
+        <tr>
+          <td style="vertical-align: top;"><tt>pa_IpmKktCond</tt></td>
+          <td style="vertical-align: top;">3e9 (on)</td>
+          <td style="vertical-align: top;">With <tt>pa_IpmAugmentedKKT</tt> &gt; 0, the solver first makes the small system of equations of each step. If its condition estimate is below this value, the solver uses that solution. Otherwise it uses the augmented solve. 0 = always the augmented solve.</td>
         </tr>
         <tr>
           <td style="vertical-align: top;"><tt>pa_NativeOptimaFinish</tt></td>
