@@ -677,6 +677,8 @@ TReacDC::RCthermo( int q, int p )
         stdTP = sameReference( aW.twp->TC, aW.twp->P, rc[q].TCst, rc[q].Pst );  // at the reaction's own Tr, Pr
     auto useStored = [&]( bool withVolume )
     {
+        if( IsDoubleEmpty( rc[q].Gs[1] ) )   // the record is not calculated yet
+            return false;
         TPWORK& w = aW.WW(p);
         w.K = rc[q].Ks[0];
         w.lgK = rc[q].Ks[1];
@@ -693,6 +695,7 @@ TReacDC::RCthermo( int q, int p )
             w.dV =  rc[q].Vs[0];
             w.V =  rc[q].Vs[1];
         }
+        return true;
     };
     if( rcp != rc+q )
         ods_link( q );
@@ -778,7 +781,7 @@ TReacDC::RCthermo( int q, int p )
             aW.set_zero( p+1 );
             aW.twp->P = ( chain == VolumeChain::Model ) ? aW.WW(p).P : Pdata;
             // a gas reactant is in its standard state: the ideal gas at its reference pressure, V = 0
-            const bool gas = ( dckey[0] == CP_GAS || dckey[0] == CP_GASI );
+            const bool gas = j < rc[q].nDC-1 && ( dckey[0] == CP_GAS || dckey[0] == CP_GASI );
             aW.twp->Pst = aW.WW(p).Pst;
             aW.twp->TC = aW.WW(p).TC;
             aW.twp->T = aW.WW(p).T;
@@ -904,7 +907,12 @@ TReacDC::RCthermo( int q, int p )
                 calc_lgk_r( q, p, CE, CV  );
                 break; /* On lgK(T) */
             case CTM_IKZ:
+                // a table with one pressure is valid in an interval of the requested P
+                if( chain != VolumeChain::Model )
+                    aW.twp->P = Ptarget;
                 calc_r_interp( q, p, CE, CV );
+                if( chain != VolumeChain::Model )
+                    aW.twp->P = Pdata;
                 break;
                 /*  case CTM_EK1:  dbc = calc_isocoul_r( q, p, CE, CV );
                                break;  */
@@ -1025,11 +1033,9 @@ TReacDC::RCthermo( int q, int p )
         if( rcp != rc+q )
             ods_link( q );
         w_dyn_kill();
-        if( stdTP )
-        {   // the stored values, as before, when the reactants cannot be calculated
-            useStored( true );
+        // the stored values, as before, when the reactants cannot be calculated
+        if( stdTP && useStored( true ) )
             return;
-        }
         std::string error_reacdc = char_array_to_string(rc[q].pstate, RE_RKLEN);
         Error("RCthermo", "For record "+ error_reacdc + "\n" + xcpt.mess);
     }
@@ -1039,7 +1045,7 @@ TReacDC::RCthermo( int q, int p )
 
 // How P changes G of the DC defined by reaction rc[q], as in ThermoFun:
 //  Model    - the reaction has a model in P: the reaction and the reactants at T, P;
-//  Own      - a solid with its own volume Vs[1]: V0 is that volume, the reaction has no volume;
+//  Own      - a solid with pressure mode N and its own volume Vs[1]: V0 is that volume, the reaction has no volume;
 //  Constant - dV of the reaction and the volumes of all reactants at Tr, Pr give V0 = (dV - sum nu_i V_i)/nu;
 //  None     - no dV, or a reactant without a volume: V = 0, G does not change with P.
 // All but Model are calculated at the data pressure, then G changes by V0 (P - Pdata).
@@ -1055,8 +1061,8 @@ TReacDC::VolumeChain TReacDC::volumeChain( int q, double& V0, int p )
 
     const double nu = rc[q].scDC[rc[q].nDC-1];
     const float Vown = rc[q].Vs[1];
-    // as in the ThermoFun export: a solid with a volume in its record keeps it, and its reaction volume is not used
-    if( rc[q].pstate[0] == CP_SOLID && nu != 0. && Vown != 0.f && !IsFloatEmpty( Vown ) )
+    // as in the ThermoFun export: a solid with mode N and a volume in its record keeps it, and its reaction volume is not used
+    if( rc[q].pstate[0] == CP_SOLID && CV == CPM_OFF && nu != 0. && Vown != 0.f && !IsFloatEmpty( Vown ) )
     {
         V0 = Vown;
         return VolumeChain::Own;
@@ -1224,6 +1230,8 @@ bool TReacDC::chainVolumeOf( int q, int j, double& V, int p )
 // (above the critical T, the critical pressure), raised to where water has 420 kg/m3 (as ThermoFun).
 double TReacDC::dataPressure( double TC, double Pr, char CF )
 {
+    if( TC < 0.01 )   // there is no liquid water below its triple point
+        return Pr;
     const double TcrC = 647.096 - C_to_K, Pcr = 220.64, rho_min = 0.420;  // C, bar, g/cm3
     const unsigned int triple = ( CF == CEM_H2O_NEA_HGK ) ? 2 : 1;
     const bool on_sat_curve = aSpc.on_sat_curve;
@@ -1280,6 +1288,10 @@ void TReacDC::addConstantVolume( int q, double V, double Pfrom )
     aW.twp->dG += VP * nu;
     aW.twp->dH += VP * nu;
     aW.twp->lgK -= VP * nu / ( aW.twp->RT * lg_to_ln );
+    if( fabs( aW.twp->lgK ) < 34. )
+        aW.twp->K = exp( aW.twp->lgK * lg_to_ln );
+    else
+        aW.twp->K = FLOAT_EMPTY;
 }
 
 

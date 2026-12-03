@@ -254,7 +254,7 @@ void TReacDC::Convert_KT_to_Cp( int CE )
 //-----------------------------------------------------------------
 void TReacDC::Recalc( int q, const char *key  )
 {
-    int i, st0, st1, Count, rShift=0, CM, CE;
+    int i, Count, rShift=0, CM, CE;
     double Z, MW, foS, nj;
     char dcn[MAXRKEYLEN+5];
     time_t crt;
@@ -268,6 +268,12 @@ void TReacDC::Recalc( int q, const char *key  )
     Count = rcp->nDC;
     CM = toupper( rcp->pct[0] );
     CE = toupper( rcp->pct[1] );
+
+    // the reactants are calculated at Tr, Pr
+    if( IsFloatEmpty( rc[q].TCst ) )
+        rc[q].TCst = (float)STANDARD_TC;
+    if( IsFloatEmpty( rc[q].Pst ) )
+        rc[q].Pst = (float)STANDARD_P;
 
     for( i=0; i<Count; i++ )
     {  /* Get key */
@@ -283,8 +289,11 @@ void TReacDC::Recalc( int q, const char *key  )
             aDC->TryRecInp( dcn, crt, 0 );
             if( i < Count-1 && !sameReference( aDC->dcp->TCst, aDC->dcp->Pst, rc[q].TCst, rc[q].Pst ) )
             {   // DM 29.10.2024
-                aDC->RecCalc(dcn, rc[q].TCst, rc[q].Pst);
-                aDC->CellChanged(false);
+                // the record of the reactant is not changed
+                aW.ods_link( 0 );
+                aW.set_zero( 0 );
+                reactantAtTr( q, i, 0, dcn );
+                atTr = true;
             }
         }
         else if( rc[q].rDC[i] == SRC_REACDC )
@@ -304,7 +313,7 @@ void TReacDC::Recalc( int q, const char *key  )
                 atTr = true;
             }
         }
-        if( rc[q].rDC[i] == SRC_DCOMP )
+        if( rc[q].rDC[i] == SRC_DCOMP && !atTr )
         {
             rc[q].ParDC[i][_Gs_] = aDC->dcp->Gs[0];
             rc[q].ParDC[i][_Hs_] = aDC->dcp->Hs[0];
@@ -325,7 +334,7 @@ void TReacDC::Recalc( int q, const char *key  )
             rc[q].ParDC[i][_Cps_] = w.Cp;
             rc[q].ParDC[i][_Vs_] = w.V;
             if( rc[q].PrAki != S_OFF )
-                rc[q].ParDC[i][_Zs_] = rcp->Zz;
+                rc[q].ParDC[i][_Zs_] = ( rc[q].rDC[i] == SRC_DCOMP ) ? aDC->dcp->Zz : rcp->Zz;
         }
         else
         {
@@ -402,13 +411,6 @@ NEXT:
      &&  rc[q].Vs[1] < 1. )
         rc[q].Vs[1] = GAS_MV_STND;
     /* Test standart T, P, Gst, Hst, Sst */
-    st0 = IsFloatEmpty( rc[q].TCst );
-    st1 = IsFloatEmpty( rc[q].Pst );
-    if( st0 )
-        rc[q].TCst = (float)STANDARD_TC;
-    if( st1 )
-        rc[q].Pst = (float)STANDARD_P;
-
     if( CE == CTM_DKR )  // Franck-Marshall density model added by TW and DK 29.01.2008
     {
         if( vfQuestion(window(), GetName(),
@@ -708,6 +710,7 @@ STAGE1:
     }
 
 STAGE2:
+    G = H = S = Cp = V = Vabs = 0.0;   // this point can be reached twice
     /* 2: foS excluded and rearranged 5 Dec 96 DAK (see remnants at end of file)*/
     for( i=0; i<rcp->nDC-1; i++ )
     {
@@ -1237,6 +1240,8 @@ void TReacDC::calc_lgk_r( int q, int p, int CE, int /*CV*/ )
 				// lgK = A[2]/T;
 			dCpr = 0.0;
             dSr = 0.0;
+            if( IsDoubleEmpty( rc[q].Hs[0] ) && !IsDoubleEmpty( lgK ) )
+                dHr = -Rln10 * Tr * lgK;   // no dHr in the record: dHr is dGr at Tr
 				// dGr_d = dHr;
             lgK = - dHr / T / Rln10;
           break;

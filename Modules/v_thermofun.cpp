@@ -483,7 +483,16 @@ static void thf_make_plan( const TCStringArray& dcKeys, const TCStringArray& rcK
     {
         in_dc.insert(k);
         if( !taken.insert( dc_sym(k) ).second )
-            gui_logger->warn("ThermoFun export: two records of the system have the symbol {}", dc_sym(k));
+        {   // the symbol is taken (CO2 of a gas phase and CO2(g) give the same one): another symbol
+            const std::string base = dc_sym(k) + "#" + thf_key_variant( thf_plan.dc_raw[k] );
+            std::string alias = base;
+            for( int n=2; !taken.insert( alias ).second; n++ )
+                alias = base + std::to_string(n);
+            gui_logger->warn("ThermoFun export: two records of the system have the symbol {}: DComp {} is written as {}",
+                             dc_sym(k), k, alias);
+            dc_file_symbol[k] = alias;
+            thf_plan.aliased[k] = alias;
+        }
     }
     // A symbol is written once: the record that the GEMS system uses under that name is kept and the other is skipped.
     // A ReacDC written under the name of its last reactant gives way to a used record with that name;
@@ -890,10 +899,10 @@ QJsonArray TReacDC::all_to_thermofun( QJsonArray& subsArray )
         //     thermo_data["m_expansivity"] = QJsonObject();
         //     thermo_data["reaction"] = QJsonObject(); // reaction_symbol[0]  not in DComp ?
         //     thermo_data["limitsTP"] = QJsonObject(); //   s.properties.limitsTP only into TPMethods ?
-        // A reaction-defined solid with a volume in its record keeps that volume: mv_constant on the substance.
+        // A reaction-defined solid with pressure mode N and a volume in its record keeps that volume: mv_constant on the substance.
         // Its reaction then has no volume, so G changes with P by exactly that volume.
         const double nuSolid = ( rcp->scDC && rcp->nDC > 0 ) ? rcp->scDC[rcp->nDC-1] : 0.;
-        const bool solidVolume = rcp->pstate[0] == CP_SOLID && nuSolid != 0. && rcp->Vs[1] != 0.
+        const bool solidVolume = rcp->pstate[0] == CP_SOLID && toupper( rcp->pct[2] ) == CPM_OFF && nuSolid != 0. && rcp->Vs[1] != 0.
                                  && !IsDoubleEmpty( rcp->Vs[1] ) && !IsFloatEmpty( float( rcp->Vs[1] ) );
         if( solidVolume )
             thermo_data["TPMethods"] = QJsonArray( { QJsonObject( {{"method", thf_convert_dcomp_TPMethods2( CPM_CON )}} ) } );
