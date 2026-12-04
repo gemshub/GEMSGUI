@@ -1,6 +1,6 @@
 #pragma once
 
-#define GEMSGUI_VERSION "3.13.1"
+#define GEMSGUI_VERSION "3.14.0"
 #define GEMSGUI_VERSION_HASH "bf5f1131"
 #define GEMSGUI_GIT_BRANCH "develop_gems3kv5"
 #define GEMSGUI_OSX "Linux"

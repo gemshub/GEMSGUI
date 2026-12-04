@@ -23,6 +23,13 @@
 #include "s_formula.h"
 #include "GEMS3K/num_methods.h"
 
+// True for an empty value (FLOAT_EMPTY or DOUBLE_EMPTY) kept in a double
+static bool emptyValue( double v )
+{
+    return v > 0. && v <= FLOAT_EMPTY;
+}
+
+
 
 //-----------------------------------------------------------------
 // Calculates coefficients A0 to A6 of logK=f(T)
@@ -247,7 +254,7 @@ void TReacDC::Convert_KT_to_Cp( int CE )
 //-----------------------------------------------------------------
 void TReacDC::Recalc( int q, const char *key  )
 {
-    int i, st0, st1, Count, rShift=0, CM, CE;
+    int i, Count, rShift=0, CM, CE;
     double Z, MW, foS, nj;
     char dcn[MAXRKEYLEN+5];
     time_t crt;
@@ -262,22 +269,32 @@ void TReacDC::Recalc( int q, const char *key  )
     CM = toupper( rcp->pct[0] );
     CE = toupper( rcp->pct[1] );
 
+    // the reactants are calculated at Tr, Pr
+    if( IsFloatEmpty( rc[q].TCst ) )
+        rc[q].TCst = (float)STANDARD_TC;
+    if( IsFloatEmpty( rc[q].Pst ) )
+        rc[q].Pst = (float)STANDARD_P;
+
     for( i=0; i<Count; i++ )
     {  /* Get key */
         if( rc[q].rDC[i] != SRC_DCOMP && rc[q].rDC[i] != SRC_REACDC )
             continue;
         memcpy( dcn, rc[q].DCk[i], DC_RKLEN );
         /* Read Record */
+        // The reaction sets Tr, Pr. The species it defines (the last one) gives its record values as they are.
+        // A reactant at other reference conditions is calculated with its own methods at Tr, Pr.
+        bool atTr = false;
         if( rc[q].rDC[i] == SRC_DCOMP )
         {
-            if ((rc[q].TCst != aDC->dcp->TCst) || (aDC->dcp->Pst != rc[q].Pst) ) // DM 29.10.2024 check if different std T and P are used for record calc.
-            {
-                aDC->TryRecInp( dcn, crt, 0, false );
-                aDC->RecCalc(dcn, rc[q].TCst, rc[q].Pst);
-                aDC->CellChanged(false);
+            aDC->TryRecInp( dcn, crt, 0 );
+            if( i < Count-1 && !sameReference( aDC->dcp->TCst, aDC->dcp->Pst, rc[q].TCst, rc[q].Pst ) )
+            {   // DM 29.10.2024
+                // the record of the reactant is not changed
+                aW.ods_link( 0 );
+                aW.set_zero( 0 );
+                reactantAtTr( q, i, 0, dcn );
+                atTr = true;
             }
-            else
-                aDC->TryRecInp( dcn, crt, 0 );
         }
         else if( rc[q].rDC[i] == SRC_REACDC )
         {
@@ -287,8 +304,16 @@ void TReacDC::Recalc( int q, const char *key  )
                 rShift=1;
             }
             TryRecInp( dcn, crt, q+1 );
+            if( i < Count-1 && !sameReference( rc[q+1].TCst, rc[q+1].Pst, rc[q].TCst, rc[q].Pst ) )
+            {
+                aW.ods_link( 0 );
+                aW.set_zero( 0 );
+                reactantAtTr( q, i, 0, dcn );
+                ods_link( q+1 );
+                atTr = true;
+            }
         }
-        if( rc[q].rDC[i] == SRC_DCOMP )
+        if( rc[q].rDC[i] == SRC_DCOMP && !atTr )
         {
             rc[q].ParDC[i][_Gs_] = aDC->dcp->Gs[0];
             rc[q].ParDC[i][_Hs_] = aDC->dcp->Hs[0];
@@ -299,6 +324,17 @@ void TReacDC::Recalc( int q, const char *key  )
                 rc[q].ParDC[i][_Zs_] = aDC->dcp->Zz;
             if( i == rc[q].nDC-1 )
                 memcpy( rc[q].form, aDC->dcp->form, MAXFORMULA );
+        }
+        else if( atTr )
+        {
+            const TPWORK& w = aW.WW(1);
+            rc[q].ParDC[i][_Gs_] = w.G;
+            rc[q].ParDC[i][_Hs_] = w.H;
+            rc[q].ParDC[i][_Ss_] = w.S;
+            rc[q].ParDC[i][_Cps_] = w.Cp;
+            rc[q].ParDC[i][_Vs_] = w.V;
+            if( rc[q].PrAki != S_OFF )
+                rc[q].ParDC[i][_Zs_] = ( rc[q].rDC[i] == SRC_DCOMP ) ? aDC->dcp->Zz : rcp->Zz;
         }
         else
         {
@@ -375,13 +411,6 @@ NEXT:
      &&  rc[q].Vs[1] < 1. )
         rc[q].Vs[1] = GAS_MV_STND;
     /* Test standart T, P, Gst, Hst, Sst */
-    st0 = IsFloatEmpty( rc[q].TCst );
-    st1 = IsFloatEmpty( rc[q].Pst );
-    if( st0 )
-        rc[q].TCst = (float)STANDARD_TC;
-    if( st1 )
-        rc[q].Pst = (float)STANDARD_P;
-
     if( CE == CTM_DKR )  // Franck-Marshall density model added by TW and DK 29.01.2008
     {
         if( vfQuestion(window(), GetName(),
@@ -572,7 +601,7 @@ NEXT:
 //  from reaction deltas and properties of other involved components
 void TReacDC::Recalc_rDCN( double /*foS*/ )
 {
-    double  LK, RR, R_T, T, G=0.0, H=0.0, S=0.0, Cp=0.0, V=0.0;
+    double  LK, RR, R_T, T, G=0.0, H=0.0, S=0.0, Cp=0.0, V=0.0, Vabs=0.0;
     int i;
     int stG, stH, stS, stK, stLK;
 
@@ -681,6 +710,7 @@ STAGE1:
     }
 
 STAGE2:
+    G = H = S = Cp = V = Vabs = 0.0;   // this point can be reached twice
     /* 2: foS excluded and rearranged 5 Dec 96 DAK (see remnants at end of file)*/
     for( i=0; i<rcp->nDC-1; i++ )
     {
@@ -689,6 +719,41 @@ STAGE2:
         S  += rcp->scDC[i]*rcp->ParDC[i][_Ss_];
         Cp += rcp->scDC[i]*rcp->ParDC[i][_Cps_];
         V  += rcp->scDC[i]*rcp->ParDC[i][_Vs_];
+        Vabs += fabs( rcp->scDC[i]*rcp->ParDC[i][_Vs_] );
+    }
+    // An empty dHr, dSr or dCpr: from the stored values of the species and of the other reactants,
+    // if all of them give one (as in ThermoFun)
+    {
+        const int n = rcp->nDC - 1;
+        auto fromSpecies = [&]( int col, double own, double sumOthers, double& dX )
+        {
+            if( emptyValue( own ) )
+                return false;
+            for( int j=0; j<n; j++ )
+                if( emptyValue( rcp->ParDC[j][col] ) )
+                    return false;
+            dX = rcp->scDC[n] * own + sumOthers;
+            return true;
+        };
+        double dX = 0.;
+        if( !stH && fromSpecies( _Hs_, rcp->Hs[1], H, dX ) )
+        {
+            rcp->Hs[0] = dX;
+            stH = 1;
+        }
+        if( !stS && fromSpecies( _Ss_, rcp->Ss[1], S, dX ) )
+        {
+            rcp->Ss[0] = (float)dX;
+            stS = 1;
+        }
+        if( IsFloatEmpty( rcp->Cps[0] ) && fromSpecies( _Cps_, rcp->Cps[1], Cp, dX ) )
+            rcp->Cps[0] = (float)dX;
+        // log K only: dHr = 0
+        if( stG && !stH && !stS )
+        {
+            rcp->Hs[0] = 0.;
+            stH = 1;
+        }
     }
     if( stG && stH && !stS )
         rcp->Ss[0] = ( rcp->Hs[0] - rcp->Gs[0] ) / T;
@@ -718,8 +783,12 @@ STAGE2:
                      (rcp->Ss[0] - S)/rcp->scDC[rcp->nDC-1];
     rcp->Cps[1] = rcp->ParDC[rcp->nDC-1][_Cps_] =
                       (rcp->Cps[0] - Cp)/rcp->scDC[rcp->nDC-1];
-    rcp->Vs[1]  = rcp->ParDC[rcp->nDC-1][_Vs_] =
-                      (rcp->Vs[0] - V)/rcp->scDC[rcp->nDC-1];
+    double Vsp = (rcp->Vs[0] - V)/rcp->scDC[rcp->nDC-1];
+    // dVr and the volumes are float numbers: a species volume that is only rounding is 0
+    double Vscale = std::max( Vabs, fabs( (double)rcp->Vs[0] ) );
+    if( fabs( Vsp*rcp->scDC[rcp->nDC-1] ) <= 1e-6*Vscale || fabs( Vsp ) < 1e-12 )
+        Vsp = 0.;
+    rcp->Vs[1]  = rcp->ParDC[rcp->nDC-1][_Vs_] = Vsp;
 
 }
 
@@ -1014,6 +1083,63 @@ void TReacDC::calc_tphkf_r( int q, int p )
 
 //-----------------------------------------------------------------
 // Calculation of d(reaction) from logK = f(T)
+// dX of reaction rc[q] at Tr (X = H, S or Cp: column _Hs_, _Ss_ or _Cps_) from the stored values of
+// the species it defines and of its other reactants; false if one of them has no value.
+// The reaction sets Tr, Pr: the species it defines gives its record values. A DComp reactant at other
+// reference conditions is calculated with its own methods at Tr, Pr (work slot p+1). A reaction-defined
+// reactant at other reference conditions gives false, as in ThermoFun.
+bool TReacDC::storedReactionDelta( int q, int col, double& dX, int p )
+{
+    const int n = rc[q].nDC - 1;
+    const double own = ( col == _Hs_ ) ? rc[q].Hs[1] : ( col == _Ss_ ) ? (double)rc[q].Ss[1] : (double)rc[q].Cps[1];
+    if( emptyValue( own ) )
+        return false;
+    double sum = rc[q].scDC[n] * own;
+    TDComp* aDC = dynamic_cast<TDComp *>( aMod[RT_DCOMP].get() );
+    time_t tim;
+    char dckey[DC_RKLEN + 10];
+    bool ok = true;
+    for( int j=0; j<n && ok; j++ )
+    {
+        strncpy( dckey, rc[q].DCk[j], DC_RKLEN );
+        dckey[DC_RKLEN] = 0;
+        double v = 0.;
+        switch( rc[q].rDC[j] )
+        {
+        case SRC_FICT:
+            break;
+        case SRC_DCOMP:
+            aDC->ods_link( 0 );
+            aDC->TryRecInp( dckey, tim, 0 );
+            if( sameReference( aDC->dcp->TCst, aDC->dcp->Pst, rc[q].TCst, rc[q].Pst ) )
+                v = ( col == _Hs_ ) ? aDC->dcp->Hs[0] : ( col == _Ss_ ) ? (double)aDC->dcp->Ss[0] : (double)aDC->dcp->Cps[0];
+            else
+            {
+                reactantAtTr( q, j, p, dckey );
+                v = ( col == _Hs_ ) ? aW.WW(p+1).H : ( col == _Ss_ ) ? aW.WW(p+1).S : aW.WW(p+1).Cp;
+            }
+            break;
+        case SRC_REACDC:
+            ods_link( q+1 );
+            TryRecInp( dckey, tim, q+1 );
+            if( sameReference( rc[q+1].TCst, rc[q+1].Pst, rc[q].TCst, rc[q].Pst ) )
+                v = ( col == _Hs_ ) ? rc[q+1].Hs[1] : ( col == _Ss_ ) ? (double)rc[q+1].Ss[1] : (double)rc[q+1].Cps[1];
+            else
+                ok = false;
+            ods_link( q );
+            break;
+        default:
+            ok = false;
+        }
+        if( emptyValue( v ) )
+            ok = false;
+        sum += rc[q].scDC[j] * v;
+    }
+    if( ok )
+        dX = sum;
+    return ok;
+}
+
 void TReacDC::calc_lgk_r( int q, int p, int CE, int /*CV*/ )
 {
     double Rln10, T, lnT, T_2, T_05, /*T_15,*/ T_3, /*DH,*/ Tr, //dGr_d,
@@ -1022,7 +1148,9 @@ void TReacDC::calc_lgk_r( int q, int p, int CE, int /*CV*/ )
 
     Rln10 = R_CONSTANT * lg_to_ln;
     R_T = aW.WW(p).T * R_CONSTANT;  /* R_T = aW.WW(p).RT; */
-    if( fabs( aW.WW(p).TC - rc[q].TCst ) < 0.1 )
+    // at Tr the stored values, unless dH, dS or dCp is empty: then they are completed below
+    if( fabs( aW.WW(p).TC - rc[q].TCst ) < 0.1 && !emptyValue( rc[q].Hs[0] )
+        && !emptyValue( rc[q].Ss[0] ) && !emptyValue( rc[q].Cps[0] ) )
     {
         aW.WW(p).K =   rc[q].Ks[0];
         aW.WW(p).lgK = rc[q].Ks[1];
@@ -1053,6 +1181,48 @@ void TReacDC::calc_lgk_r( int q, int p, int CE, int /*CV*/ )
     dSr = rc[q].Ss[0];
     dCpr = rc[q].Cps[0];
     lgK = rc[q].Ks[1];
+    // An empty dHr, dSr or dCpr is completed at Tr, as in ThermoFun: from the stored values of the species
+    // and of the other reactants if all of them give one; else no dCpr is 0, no dHr is 0 (log K only) or
+    // dGr + Tr*dSr if dSr is given, and no dSr is (dHr - dGr)/Tr.
+    if( CE == CTM_EK0 || CE == CTM_EK1 || CE == CTM_EK2 || CE == CTM_EK3 )
+    {
+        const bool noG = IsDoubleEmpty( rc[q].Gs[0] ), noK = IsDoubleEmpty( rc[q].Ks[1] );
+        if( !noG || !noK )
+        {
+            const double dGr0 = noG ? -Rln10 * Tr * lgK : rc[q].Gs[0];
+            bool noH = IsDoubleEmpty( rc[q].Hs[0] ), noS = IsFloatEmpty( rc[q].Ss[0] );
+            bool noCp = IsFloatEmpty( rc[q].Cps[0] );
+            double stored = 0.;
+            if( noH && storedReactionDelta( q, _Hs_, stored, p ) )
+            {
+                dHr = stored;
+                noH = false;
+            }
+            if( noS && storedReactionDelta( q, _Ss_, stored, p ) )
+            {
+                dSr = stored;
+                noS = false;
+            }
+            if( noCp && storedReactionDelta( q, _Cps_, stored, p ) )
+            {
+                dCpr = stored;
+                noCp = false;
+            }
+            if( noCp )
+                dCpr = 0.0;
+            if( noH && !noS )
+                dHr = dGr0 + Tr * dSr;
+            else
+            {
+                if( noH )
+                    dHr = 0.0;
+                if( noS )
+                    dSr = ( dHr - dGr0 ) / Tr;
+            }
+            if( noK )
+                lgK = -dGr0 / ( Rln10 * Tr );
+        }
+    }
 //    if( ( CE == CTM_LGK || CE == CTM_LGX || CE == CTM_EK1 || CE == CTM_EK2
 //            || CE == CTM_EK3 ) && rc[q].pKt )
     // Re-written by KD on 15.07.03 to implement partial 1,2 and 3 term
@@ -1070,6 +1240,8 @@ void TReacDC::calc_lgk_r( int q, int p, int CE, int /*CV*/ )
 				// lgK = A[2]/T;
 			dCpr = 0.0;
             dSr = 0.0;
+            if( IsDoubleEmpty( rc[q].Hs[0] ) && !IsDoubleEmpty( lgK ) )
+                dHr = -Rln10 * Tr * lgK;   // no dHr in the record: dHr is dGr at Tr
 				// dGr_d = dHr;
             lgK = - dHr / T / Rln10;
           break;

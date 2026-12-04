@@ -74,17 +74,6 @@ jobs:
           conda install conda-devenv
           conda run -n base python -m conda_devenv
 
-      # TEMPORARY (branch develop_gems3kv5 test): GEMS3K and Optima are built from the gemshub repositories
-      # instead of the conda gems3k package; revert together with environment.devenv.yml before merging.
-      - name: Build Optima and GEMS3K from the gemshub repositories
-        shell: bash -el {0}
-        env:
-          OPTIMA_REF: ${{ vars.OPTIMA_REF || 'optima_develop' }}
-          GEMS3K_REF: ${{ vars.GEMS3K_REF || 'master' }}
-        run: |
-          conda activate GEMSGUI
-          bash .github/scripts/build-gems3k-optima.sh
-
       - name: Cache ccache
         uses: actions/cache@v4
         with:
@@ -180,7 +169,7 @@ jobs:
             -ov -format UDZO gem-selektor.dmg
           mv gem-selektor.dmg "${{ github.workspace }}/macos-${{ steps.strings.outputs.deploy-name }}.dmg"
 
-      # TEMPORARY (branch develop_gems3kv5 test): what this package was built from
+      # What this package was built from
       - name: Write build info
         shell: bash
         env:
@@ -189,8 +178,6 @@ jobs:
           cat > "${{ github.workspace }}/${{ steps.strings.outputs.deploy-name }}/BUILD_INFO.txt" <<EOF
           GEMSGUI branch: $REF_NAME
           GEMSGUI commit: ${{ github.sha }}
-          GEMS3K:  ${GEMS3K_REF_USED:-?} @ ${GEMS3K_COMMIT:-?}
-          Optima:  ${OPTIMA_REF_USED:-?} @ ${OPTIMA_COMMIT:-?}
           EOF
 
       # -------------------------

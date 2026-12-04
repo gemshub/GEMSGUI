@@ -333,6 +333,18 @@ TVisorImp::TVisorImp(int c, char** v):
         }
     }
 
+    // warnings of ThermoFun and ChemicalFun about the thermodynamic data (off by default)
+    {
+        auto* act = ui->smenu_Calc->addAction( "Show thermodynamic data warnings" );
+        act->setCheckable( true );
+        act->setChecked( RunLogLevel::dataWarnings() );
+        connect( act, &QAction::toggled, this, [this]( bool checked ) {
+            if( !RunLogLevel::setDataWarnings( checked ) )
+                vfMessage( this, "Thermodynamic data warnings", "The setting is applied but could not be saved to "
+                           "gemsgui-config.json (no write access)." );
+        });
+    }
+
     // define signal/slots
     connect( ui->action_Use_ThermoFUN, &QAction::toggled, [&](bool checked){
         if(checked) {

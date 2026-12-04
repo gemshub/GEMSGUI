@@ -30,6 +30,8 @@
 #include "m_icomp.h"
 #include "m_compos.h"
 #include "m_reacdc.h"
+
+extern std::string thf_water_reference;   // v_thermofun.cpp: the water reference of the exported water record
 #include "m_sdata.h"
 #include "m_const.h"
 #include "m_proces.h"
@@ -1199,6 +1201,12 @@ void TProfil::System2GEMS3K( const std::string key, int calcMode, const std::str
 {
     loadSystat( key.c_str() );
 
+    // A record without a stored result is calculated (AIA) first: else the files get no result (pH 0, G not computed)
+    if( !calcMode && !TSysEq::pm->ifCalcFlag() )
+    {
+        gui_logger->info( "Export: system {} has no stored result; it is calculated (AIA) first", key );
+        calcMode = 1;
+    }
     /*  Do we need recalculate system before? */
     if( calcMode )
     {
@@ -1358,6 +1366,9 @@ void TProfil::generate_ThermoFun_input_file_stream(std::iostream &stream, bool c
     auto subst_arr = TDComp::pm->all_to_thermofun();
     thermo_data["reactions"] = TReacDC::pm->all_to_thermofun(subst_arr);
     thermo_data["substances"] = subst_arr;
+    // GEMS takes the water reference of the water record: the NEA triple point for code 'E', else that of SUPCRT92 (HK74)
+    if( !thf_water_reference.empty() )
+        thermo_data["conventions"] = QJsonObject( {{"water_triple_point_reference", thf_water_reference.c_str()}} );
     QJsonDocument saveDoc(thermo_data);
     auto json_str = saveDoc.toJson((compact ? QJsonDocument::Compact :QJsonDocument::Indented)).toStdString();
     stream << json_str << std::endl;

@@ -2,7 +2,7 @@
 cmake_minimum_required(VERSION 3.16..4.2)
 
 # Set the name of the project
-project(GEMSGUI VERSION 3.13.1 LANGUAGES CXX)
+project(GEMSGUI VERSION 3.14.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -159,7 +159,6 @@ include_directories(${GEMSGUI_GUI_SOURCE_DIR}/charts)
 include_directories(${GEMSGUI_GUI_SOURCE_DIR}/Services4)
 include_directories(${GEMSGUI_GUI_SOURCE_DIR}/Dialogs4)
 include_directories(${GEMSGUI_GUI_SOURCE_DIR}/Dataman)
-include_directories("/usr/local/include/eigen3")
 #include_directories("/usr/local/include/GEMS3K")
 
 # Set some necessary definitions

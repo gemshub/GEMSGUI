@@ -670,29 +670,43 @@ TReacDC::RCthermo( int q, int p )
     CV = toupper( rc[q].pct[2] );
     CF = toupper( rc[q].pct[3] );
 
-    // if( CE != CTM_MRB )  // Provisional for MRB model - DK on 06.08.07
+    // At the standard T and P the stored values are used. The volume is calculated from the reactants, as at any other
+    // T and P, so that it does not jump at 25 C (a reactant without a volume method has no volume).
+    bool stdTP = false;
     if (CE != CTM_IKZ)  // Provisional for Lagrange logK interpolation; to calculate logK if T, P are close to std - DM 17-02-2025
-        if( fabs( aW.twp->T - 298.15 ) < 0.01 && fabs(aW.twp->P-1.) < 0.01 )
-        {   // standard conditions (Tr,Pr)
-            aW.twp->K = rcp->Ks[0];
-            aW.twp->lgK = rcp->Ks[1];
-            aW.twp->dG =  rcp->Gs[0];
-            aW.twp->dS =  rcp->Ss[0];
-            aW.twp->dH =  rcp->Hs[0];
-            aW.twp->dCp = rcp->Cps[0];
-            aW.twp->dV =  rcp->Vs[0];
-            aW.twp->G =  rcp->Gs[1];
-            aW.twp->S =  rcp->Ss[1];
-            aW.twp->H =  rcp->Hs[1];
-            aW.twp->Cp = rcp->Cps[1];
-            aW.twp->V =  rcp->Vs[1];
-            return;
+        stdTP = sameReference( aW.twp->TC, aW.twp->P, rc[q].TCst, rc[q].Pst );  // at the reaction's own Tr, Pr
+    auto useStored = [&]( bool withVolume )
+    {
+        if( IsDoubleEmpty( rc[q].Gs[1] ) )   // the record is not calculated yet
+            return false;
+        TPWORK& w = aW.WW(p);
+        w.K = rc[q].Ks[0];
+        w.lgK = rc[q].Ks[1];
+        w.dG =  rc[q].Gs[0];
+        w.dS =  rc[q].Ss[0];
+        w.dH =  rc[q].Hs[0];
+        w.dCp = rc[q].Cps[0];
+        w.G =  rc[q].Gs[1];
+        w.S =  rc[q].Ss[1];
+        w.H =  rc[q].Hs[1];
+        w.Cp = rc[q].Cps[1];
+        if( withVolume )
+        {
+            w.dV =  rc[q].Vs[0];
+            w.V =  rc[q].Vs[1];
         }
+        return true;
+    };
     if( rcp != rc+q )
         ods_link( q );
     aW.ods_link( p );
     TDComp* aDC= dynamic_cast<TDComp *>( aMod[RT_DCOMP].get());
     aDC->ods_link(0);
+
+    // the volume chain of this reaction (see volumeChain): all but Model at the data pressure
+    VolumeChain chain = VolumeChain::Model;
+    double V0 = 0., Pdata = 0., Ptarget = aW.WW(p).P;
+    const bool on_sat_curve = aSpc.on_sat_curve;
 
     try {
         /*  memcpy( dckey, rc[q].pstate, DC_RKLEN ); */
@@ -741,6 +755,18 @@ TReacDC::RCthermo( int q, int p )
             aW.twp->wdEdP = qborn * pow(eps,2.);
         }
 
+        if( rc[q].rDC[rc[q].nDC-1] == SRC_NEWDC )
+        {
+            chain = volumeChain( q, V0, p );
+            ods_link( q );
+            if( chain != VolumeChain::Model )
+            {
+                Pdata = dataPressure( aW.WW(p).TC, rc[q].Pst, CF );
+                if( Ptarget <= 0. )   // P = 0 is the saturation pressure
+                    aW.WW(p).P = Ptarget = Pdata;
+            }
+        }
+
         w_dyn_new();
 
         //aSpc.on_sat_curve = false; // 01.06.2016 - needs testing
@@ -753,7 +779,9 @@ TReacDC::RCthermo( int q, int p )
             aW.ods_link( p+1 );
             /* clear new TPwork structure */
             aW.set_zero( p+1 );
-            aW.twp->P = aW.WW(p).P;
+            aW.twp->P = ( chain == VolumeChain::Model ) ? aW.WW(p).P : Pdata;
+            // a gas reactant is in its standard state: the ideal gas at its reference pressure, V = 0
+            const bool gas = j < rc[q].nDC-1 && ( dckey[0] == CP_GAS || dckey[0] == CP_GASI );
             aW.twp->Pst = aW.WW(p).Pst;
             aW.twp->TC = aW.WW(p).TC;
             aW.twp->T = aW.WW(p).T;
@@ -786,8 +814,12 @@ TReacDC::RCthermo( int q, int p )
                 aW.twp->Pst = rc[q+1].Pst;
                 aW.twp->TCst = rc[q+1].TCst;
                 aW.twp->T = aW.twp->TC + C_to_K;
+                if( gas )
+                    aW.twp->P = aW.twp->Pst;
                 // Recursive call of RCthermo()!
                 RCthermo( q+1, p+1 );
+                if( gas )
+                    aW.twp->V = 0.;
                 break;
             case SRC_FICT:   /* fictive component */
                 break;
@@ -799,8 +831,13 @@ TReacDC::RCthermo( int q, int p )
                 aW.twp->Pst = aDC->dcp->Pst;
                 aW.twp->TCst = aDC->dcp->TCst;
                 aW.twp->T = aW.twp->TC + C_to_K;
+                if( gas )
+                    aW.twp->P = aW.twp->Pst;
                 aDC->DCthermo( 0, p+1 ); // calculate properties at T,P
-                aW.WW(p).P = aW.twp->P;  // !!!!!!return P on Psat curve
+                if( gas )
+                    aW.twp->V = 0.;
+                else if( chain == VolumeChain::Model )
+                    aW.WW(p).P = aW.twp->P;  // !!!!!!return P on Psat curve
                 break;
             case SRC_NEWDC: /* new component */
                 aW.twp->pSD = SRC_NEWDC;
@@ -835,11 +872,15 @@ TReacDC::RCthermo( int q, int p )
         { /*Calc parameters of reaction without a new component */
             Calc_rDCD( q, p );
             w_dyn_kill();
+            if( stdTP )
+                useStored( false );
             return;
         }
 
         /* calc delta for the reaction at TP */
         aW.WW(p).pTM = S_REM;
+        if( chain != VolumeChain::Model )
+            aW.twp->P = Pdata;
         switch( CM )
         {
         case CTPM_HKF:   // Not used in reacDC presently !
@@ -866,7 +907,12 @@ TReacDC::RCthermo( int q, int p )
                 calc_lgk_r( q, p, CE, CV  );
                 break; /* On lgK(T) */
             case CTM_IKZ:
+                // a table with one pressure is valid in an interval of the requested P
+                if( chain != VolumeChain::Model )
+                    aW.twp->P = Ptarget;
                 calc_r_interp( q, p, CE, CV );
+                if( chain != VolumeChain::Model )
+                    aW.twp->P = Pdata;
                 break;
                 /*  case CTM_EK1:  dbc = calc_isocoul_r( q, p, CE, CV );
                                break;  */
@@ -897,7 +943,7 @@ TReacDC::RCthermo( int q, int p )
         }
         }
         /* Volume */
-        switch ( CV )
+        switch ( chain == VolumeChain::Own ? CPM_OFF : CV )
         {
         case CPM_CON:
         case CPM_VKE:
@@ -910,6 +956,8 @@ TReacDC::RCthermo( int q, int p )
         default:
             break;
         }
+        if( chain != VolumeChain::Model )
+            aW.twp->P = Ptarget;
 
         /* Calc t/d properties of new component */
         if( !isotop )
@@ -927,12 +975,20 @@ TReacDC::RCthermo( int q, int p )
             aW.WW(p).S =  (aW.WW(p).dS - S)/rc[q].scDC[rc[q].nDC-1] /* -foS */ ;
             aW.WW(p).H =  (aW.WW(p).dH - H)/rc[q].scDC[rc[q].nDC-1];
             aW.WW(p).Cp = (aW.WW(p).dCp - Cp)/rc[q].scDC[rc[q].nDC-1];
-            if( rc[q].pstate[0] == CP_SOLID && CV == CPM_OFF && aW.twp->P > 0.0 ) // molar volume is set previously
+            switch( chain )
             {
-                aW.WW(p).dV = aW.WW(p).V*rc[q].scDC[rc[q].nDC-1] + V; // calculate new reaction molar volume
-                calc_tpcv_r2( q, p, CM, CPM_CON); // apply correction to rdc assuming constant volume
-            } else
+            case VolumeChain::Model:   // V = dG/dP of the reaction and the reactants
                 aW.WW(p).V =  (aW.WW(p).dV - V)/rc[q].scDC[rc[q].nDC-1];
+                break;
+            case VolumeChain::None:    // no volume: G does not change with P
+                aW.WW(p).V = 0.;
+                break;
+            case VolumeChain::Own:
+            case VolumeChain::Constant:   // constant volume V0 from the data pressure
+                aW.WW(p).dV = V0*rc[q].scDC[rc[q].nDC-1] + V;
+                addConstantVolume( q, V0, Pdata );
+                break;
+            }
         }
         else
         { /*This is an isotopic form pseudo-reaction */
@@ -964,18 +1020,279 @@ TReacDC::RCthermo( int q, int p )
         }
         //Sveta 10/09/99
         w_dyn_kill();
+        if( chain != VolumeChain::Model )
+            aSpc.on_sat_curve = on_sat_curve;
+        if( stdTP )
+            useStored( false );
     }
     catch( TError& xcpt )
     {
+        if( chain != VolumeChain::Model )
+            aSpc.on_sat_curve = on_sat_curve;
         aW.ods_link( p );
         if( rcp != rc+q )
             ods_link( q );
         w_dyn_kill();
+        // the stored values, as before, when the reactants cannot be calculated
+        if( stdTP && useStored( true ) )
+            return;
         std::string error_reacdc = char_array_to_string(rc[q].pstate, RE_RKLEN);
         Error("RCthermo", "For record "+ error_reacdc + "\n" + xcpt.mess);
     }
 }
 
+
+
+// How P changes G of the DC defined by reaction rc[q], as in ThermoFun:
+//  Model    - the reaction has a model in P: the reaction and the reactants at T, P;
+//  Own      - a solid with pressure mode N and its own volume Vs[1]: V0 is that volume, the reaction has no volume;
+//  Constant - dV of the reaction and the volumes of all reactants at Tr, Pr give V0 = (dV - sum nu_i V_i)/nu;
+//  None     - no dV, or a reactant without a volume: V = 0, G does not change with P.
+// All but Model are calculated at the data pressure, then G changes by V0 (P - Pdata).
+TReacDC::VolumeChain TReacDC::volumeChain( int q, double& V0, int p )
+{
+    const int CM = toupper( rc[q].pct[0] );
+    const int CE = toupper( rc[q].pct[1] );
+    const int CV = toupper( rc[q].pct[2] );
+    V0 = 0.;
+    if( CM == CTPM_HKF || CE == CTM_MRB || CE == CTM_DKR || ( CE == CTM_IKZ && rc[q].nPp >= 2 )
+        || CV == CPM_VKE || CV == CPM_VBE )
+        return VolumeChain::Model;
+
+    const double nu = rc[q].scDC[rc[q].nDC-1];
+    const float Vown = rc[q].Vs[1];
+    // as in the ThermoFun export: a solid with mode N and a volume in its record keeps it, and its reaction volume is not used
+    if( rc[q].pstate[0] == CP_SOLID && CV == CPM_OFF && nu != 0. && Vown != 0.f && !IsFloatEmpty( Vown ) )
+    {
+        V0 = Vown;
+        return VolumeChain::Own;
+    }
+
+    double sum = 0., scale = 0.;
+    for( int j=0; j<rc[q].nDC-1; j++ )
+    {
+        double V = 0.;
+        if( !chainVolumeOf( q, j, V, p ) )
+            return VolumeChain::None;
+        sum += rc[q].scDC[j] * V;
+        scale += fabs( rc[q].scDC[j] * V );
+    }
+    const float dV = rc[q].Vs[0];
+    if( IsFloatEmpty( dV ) || nu == 0. )
+        return VolumeChain::None;
+    V0 = ( dV - sum ) / nu;
+    // dV and the volumes are float numbers: a V0 that is only rounding is 0
+    scale = std::max( scale, fabs( (double)dV ) );
+    if( fabs( V0 * nu ) <= 1e-6 * scale || fabs( V0 ) < 1e-12 )
+        V0 = 0.;
+    return VolumeChain::Constant;
+}
+
+// True if two reference conditions (C, bar) are the same
+bool TReacDC::sameReference( double TC1, double P1, double TC2, double P2 )
+{
+    return fabs( TC1 - TC2 ) < 0.01 && fabs( P1 - P2 ) < 0.01;
+}
+
+// Properties of reactant j of reaction rc[q] at the reaction's Tr, Pr, calculated with its own methods, in work slot p+1.
+// The record of the reactant is already read: a DComp in slot 0, a ReacDC in slot q+1.
+void TReacDC::reactantAtTr( int q, int j, int p, const char* dckey )
+{
+    const bool on_sat_curve = aSpc.on_sat_curve;
+    reactantWork( p, rc[q].TCst, rc[q].Pst, dckey );
+    if( rc[q].rDC[j] == SRC_DCOMP )
+    {
+        TDComp* aDC = dynamic_cast<TDComp *>( aMod[RT_DCOMP].get() );
+        aW.twp->pSD = SRC_DCOMP;
+        aW.twp->pTM = S_ON;
+        aW.twp->Pst = aDC->dcp->Pst;
+        aW.twp->TCst = aDC->dcp->TCst;
+        aDC->DCthermo( 0, p+1 );
+    }
+    else
+    {
+        aW.twp->pSD = SRC_REACDC;
+        aW.twp->pTM = S_OFF;
+        aW.twp->Pst = rc[q+1].Pst;
+        aW.twp->TCst = rc[q+1].TCst;
+        RCthermo( q+1, p+1 );
+        ods_link( q );
+    }
+    aW.ods_link( p );
+    aSpc.on_sat_curve = on_sat_curve;
+    aSta.Temp = -1000.;
+}
+
+// Work slot p+1 at TC, P for a reactant of the reaction in slot p
+void TReacDC::reactantWork( int p, double TC, double P, const char* dckey )
+{
+    aW.ods_link( p+1 );
+    aW.set_zero( p+1 );
+    aW.twp->P = P;
+    aW.twp->TC = TC;
+    aW.twp->T = TC + C_to_K;
+    aW.twp->RT = R_CONSTANT * aW.twp->T;
+    aW.twp->unE = aW.WW(p).unE;
+    aW.twp->unV = aW.WW(p).unV;
+    memcpy( aW.twp->DRkey, dckey, DC_RKLEN );
+    aSta.Temp = -1000.;   // water is calculated again at TC, P
+}
+
+// The volume at Tr, Pr of reactant j of reaction rc[q] (in work slot p); false if it has none.
+// A gas (in its standard state), H+ and e- have 0. Another DC whose methods give a volume: the volume of its record,
+// else the volume calculated at Tr, Pr. A reaction-defined DC: the volume of its own chain at Tr, Pr.
+bool TReacDC::chainVolumeOf( int q, int j, double& V, int p )
+{
+    time_t tim;
+    char dckey[DC_RKLEN + 10];
+    V = 0.;
+    strncpy( dckey, rc[q].DCk[j], DC_RKLEN );
+    dckey[DC_RKLEN] = 0;
+    if( dckey[0] == CP_GAS || dckey[0] == CP_GASI )
+        return true;
+    const bool on_sat_curve = aSpc.on_sat_curve;
+    switch( rc[q].rDC[j] )
+    {
+    case SRC_FICT:
+        return true;
+    case SRC_DCOMP:
+    {
+        TDComp* aDC = dynamic_cast<TDComp *>( aMod[RT_DCOMP].get() );
+        aDC->ods_link( 0 );
+        aDC->TryRecInp( dckey, tim, 0 );
+        const char cls = aDC->dcp->PdcC;
+        if( cls == DC_AQ_PROTON || cls == DC_AQ_ELECTRON )
+            return true;
+        const int CMd = toupper( aDC->dcp->pct[0] );
+        const int CVd = toupper( aDC->dcp->pct[2] );
+        bool hasVolume = ( CMd == CTPM_HKF );
+        switch( CVd )
+        {
+        case CPM_CON: case CPM_VKE: case CPM_VBE: case CPM_VBM: case CPM_CEH: case CPM_VTA:
+        case CPM_PRSV: case CPM_EMP: case CPM_SRK: case CPM_STP: case CPM_PR78: case CPM_CORK: case CPM_AKI:
+            hasVolume = true;
+            break;
+        default:
+            break;
+        }
+        if( !hasVolume )
+            return false;
+        if( !IsFloatEmpty( aDC->dcp->mVs[0] ) )
+        {
+            V = aDC->dcp->mVs[0];
+            return true;
+        }
+        // no volume in the record: the one its methods give at Tr, Pr
+        reactantWork( p, rc[q].TCst, rc[q].Pst, dckey );
+        aW.twp->pSD = SRC_DCOMP;
+        aW.twp->pTM = S_ON;
+        aW.twp->Pst = aDC->dcp->Pst;
+        aW.twp->TCst = aDC->dcp->TCst;
+        aDC->DCthermo( 0, p+1 );
+        V = aW.twp->V;
+        aW.ods_link( p );
+        aSpc.on_sat_curve = on_sat_curve;
+        aSta.Temp = -1000.;
+        return true;
+    }
+    case SRC_REACDC:
+    {
+        ods_link( q+1 );
+        TryRecInp( dckey, tim, q+1 );
+        double V0 = 0.;
+        const auto chain = volumeChain( q+1, V0, p+1 );
+        if( chain == VolumeChain::Model )
+        {   // the volume of its chain at Tr, Pr
+            ods_link( q+1 );
+            reactantWork( p, rc[q].TCst, rc[q].Pst, dckey );
+            aW.twp->pSD = SRC_REACDC;
+            aW.twp->pTM = S_OFF;
+            aW.twp->Pst = rc[q+1].Pst;
+            aW.twp->TCst = rc[q+1].TCst;
+            RCthermo( q+1, p+1 );
+            V0 = aW.twp->V;
+            aW.ods_link( p );
+            aSpc.on_sat_curve = on_sat_curve;
+            aSta.Temp = -1000.;
+        }
+        ods_link( q );
+        if( chain == VolumeChain::None )
+            return false;
+        V = V0;
+        return true;
+    }
+    default:
+        return false;
+    }
+}
+
+// The pressure of the data of a reaction at TC: the largest of Pr and the saturation pressure of water
+// (above the critical T, the critical pressure), raised to where water has 420 kg/m3 (as ThermoFun).
+double TReacDC::dataPressure( double TC, double Pr, char CF )
+{
+    if( TC < 0.01 )   // there is no liquid water below its triple point
+        return Pr;
+    const double TcrC = 647.096 - C_to_K, Pcr = 220.64, rho_min = 0.420;  // C, bar, g/cm3
+    const unsigned int triple = ( CF == CEM_H2O_NEA_HGK ) ? 2 : 1;
+    const bool on_sat_curve = aSpc.on_sat_curve;
+    auto density = [&]( double P )
+    {
+        aSpc.on_sat_curve = false;
+        TSupcrt supCrt;
+        aSta.Temp = TC;
+        aSta.Pres = P;
+        supCrt.Supcrt_H2O( aSta.Temp, &aSta.Pres, triple );
+        return aSta.Dens[aSpc.isat];
+    };
+    double P = Pr;
+    if( TC < TcrC )
+    {
+        aSpc.on_sat_curve = false;
+        TSupcrt supCrt;
+        aSta.Temp = TC;
+        aSta.Pres = 0.;   // the saturation pressure
+        supCrt.Supcrt_H2O( aSta.Temp, &aSta.Pres, triple );
+        P = std::max( Pr, aSta.Pres );
+    }
+    else
+        P = std::max( Pr, Pcr );
+    // liquid water below 350 C is denser than rho_min
+    if( TC >= 350. && density( P ) < rho_min )
+    {
+        double low = P, high = 2. * P;
+        while( density( high ) < rho_min && high < 1e6 )
+        {
+            low = high;
+            high *= 2.;
+        }
+        while( high - low > 1e-10 * high )
+        {
+            const double middle = 0.5 * ( low + high );
+            ( density( middle ) < rho_min ? low : high ) = middle;
+        }
+        P = high;
+    }
+    aSpc.on_sat_curve = on_sat_curve;
+    aSta.Temp = -1000.;   // the next calculation of water does not use these values
+    return P;
+}
+
+// G and H of the reaction-defined DC change by V (P - Pfrom); its volume is V
+void TReacDC::addConstantVolume( int q, double V, double Pfrom )
+{
+    const double nu = rc[q].scDC[rc[q].nDC-1];
+    const double VP = V * ( aW.twp->P - Pfrom );
+    aW.twp->V = V;
+    aW.twp->G += VP;
+    aW.twp->H += VP;
+    aW.twp->dG += VP * nu;
+    aW.twp->dH += VP * nu;
+    aW.twp->lgK -= VP * nu / ( aW.twp->RT * lg_to_ln );
+    if( fabs( aW.twp->lgK ) < 34. )
+        aW.twp->K = exp( aW.twp->lgK * lg_to_ln );
+    else
+        aW.twp->K = FLOAT_EMPTY;
+}
 
 
 /* --------------------------------------------------------------- */
@@ -1768,6 +2085,8 @@ TReacDC::TryRecInp( const char *key_, time_t& time_s, int q, bool save )
         time_s = db->Rtime();
         if(aObj[ o_resdref ]->GetN() != rc[q].Nsd) {
             gui_logger->warn("record {} illegal Nsd {}", str_key, rc[q].Nsd);
+            // use the real size of the list, else the next record read into this slot writes past it
+            rc[q].Nsd = static_cast<short>( aObj[ o_resdref ]->GetN() );
         }
         return;
     case UNDF_:

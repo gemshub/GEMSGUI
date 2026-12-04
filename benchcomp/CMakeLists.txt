@@ -67,7 +67,10 @@ qt_add_executable(process-run ${CMAKE_CURRENT_SOURCE_DIR}/process_run_main.cpp)
 # gems-project: creates a Modelling Project and copies equilibria and processes into it (gems_project_main.cpp).
 qt_add_executable(gems-project ${CMAKE_CURRENT_SOURCE_DIR}/gems_project_main.cpp)
 
-foreach(gems_tool gems3k-export json2db check-db process-run gems-project)
+# reacdc-test: checks of the calculation of ReacDC records (reacdc_test.cpp).
+qt_add_executable(reacdc-test ${CMAKE_CURRENT_SOURCE_DIR}/reacdc_test.cpp)
+
+foreach(gems_tool gems3k-export json2db check-db process-run gems-project reacdc-test)
     target_link_libraries(${gems_tool} PRIVATE gems_tool_common)
 endforeach()
 

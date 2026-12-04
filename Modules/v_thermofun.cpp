@@ -8,6 +8,7 @@
 #include <set>
 #include <cmath>
 #include <algorithm>
+#include <cstring>
 
 static QJsonObject thf_convert_dcomp_aggregate_state(char type);
 static QJsonObject thf_convert_dcomp_TPMethods0(char type);
@@ -20,7 +21,10 @@ static QJsonObject thf_convert_reacdc_TPMethods2(char type);
 
 std::string thf_string(const char *value, size_t size)
 {
-    auto val = std::string( value, 0, size );
+    // A record text field has a fixed size and can have no end zero; a missing field gives an empty text
+    if( !value )
+        return "";
+    auto val = std::string( value, strnlen( value, size ) );
     strip(val);
     return val;
 }
@@ -294,6 +298,10 @@ static std::string thf_rtrim(std::string str)
 /// (the checks of the export read it)
 std::vector<std::string> thf_exported_keys;
 
+/// The water reference of the water solvent record in the last export, as GEMS uses it: "NEA_HGK" for the code 'E'
+/// (the NEA triple point), else "HKF_HGK_1974" (that of SUPCRT92); empty without a water record. The file names it for ThermoFun.
+std::string thf_water_reference;
+
 /// The key of a record as a text without the blanks at the end
 static std::string thf_key_symbol( const std::string& raw )
 {
@@ -308,6 +316,20 @@ static std::string thf_key_variant( const std::string& raw )
 {
     const size_t pos = MAXSYMB+MAXDRGROUP+MAXDCNAME;
     return raw.size() > pos ? thf_rtrim( raw.substr(pos) ) : std::string();
+}
+
+/// The symbol of a gas in the file ends with "(g)": a gas and a solid can have the same name (Ne is neon and nepheline)
+static std::string thf_gas_symbol( const std::string& symbol )
+{
+    if( symbol.size() >= 3 && symbol.compare( symbol.size()-3, 3, "(g)" ) == 0 )
+        return symbol;
+    return symbol + "(g)";
+}
+
+/// True for the class codes of a gas or a fluid
+static bool thf_is_gas( char dc_class )
+{
+    return thf_convert_dcomp_class( dc_class ).contains("1");
 }
 
 /// The records that the project, or the system that is loaded, uses and their symbols.
@@ -387,6 +409,7 @@ struct ThfPlan
     std::map<std::string, std::string> dc_symbol, rc_symbol;    // key -> symbol in the file
     std::map<std::string, std::string> dc_raw, rc_raw;          // key -> key as the database gives it
     std::set<std::string> dc_db, rc_db;
+    std::set<std::string> dc_used;                              // keys of the DComps of the project or system
     std::map<std::string, std::string> aliased;                 // key -> symbol, for the records written with another symbol
 
     /// The record of the database for the key of a reactant: the same key, or the key that differs where one has '_'
@@ -436,27 +459,73 @@ static void thf_make_plan( const TCStringArray& dcKeys, const TCStringArray& rcK
             reactants.push_back( std::string( rc->DCk[j], DC_RKLEN ) );
         rc_reactants[thf_rtrim(k)] = reactants;
         rc_product[thf_rtrim(k)] = reactants.empty() ? thf_key_symbol(k) : thf_key_symbol(reactants.back());
-        if( !reactants.empty() && rc_product[thf_rtrim(k)] != thf_key_symbol(k) )
+        if( thf_is_gas( rc->PreC ) )
+            rc_product[thf_rtrim(k)] = thf_gas_symbol( rc_product[thf_rtrim(k)] );
+        if( !reactants.empty() && thf_key_symbol(reactants.back()) != thf_key_symbol(k) )
             gui_logger->warn("ThermoFun export: ReacDC {} is written with the symbol {} of its last reactant", k, rc_product[thf_rtrim(k)]);
     }
+
+    // the symbol of a DComp in the file (the class is read from the record)
+    std::map<std::string, std::string> dc_file_symbol;
+    auto dc_sym = [&]( const std::string& key ) -> std::string
+    {
+        auto it = dc_file_symbol.find(key);
+        if( it != dc_file_symbol.end() )
+            return it->second;
+        const std::string& raw = thf_plan.dc_raw[key];
+        TDComp::pm->RecInput( raw.c_str() );
+        const std::string sym = thf_is_gas( TDComp::pm->dcp->PdcC ) ? thf_gas_symbol( thf_key_symbol(raw) ) : thf_key_symbol(raw);
+        return dc_file_symbol[key] = sym;
+    };
 
     const auto used = thf_project_records();
     const auto usedDc = ThfProjectRecords::resolve( used.dcomp_keys, thf_plan.dc_db );
     const auto usedRc = ThfProjectRecords::resolve( used.reacdc_keys, thf_plan.rc_db );
 
     std::set<std::string> taken;                 // symbols in the file
+    std::set<std::string> takenNames;            // the names in GEMS of the used records, without the added "(g)"
     std::set<std::string> in_dc, in_rc;
-    for( const auto& k: usedDc ) { in_dc.insert(k); taken.insert( thf_key_symbol(thf_plan.dc_raw[k]) ); }
+    for( const auto& k: usedDc )
+    {
+        in_dc.insert(k);
+        thf_plan.dc_used.insert(k);
+        takenNames.insert( thf_key_symbol( thf_plan.dc_raw[k] ) );
+        if( !taken.insert( dc_sym(k) ).second )
+        {   // the symbol is taken (CO2 of a gas phase and CO2(g) give the same one): another symbol
+            const std::string base = dc_sym(k) + "#" + thf_key_variant( thf_plan.dc_raw[k] );
+            std::string alias = base;
+            for( int n=2; !taken.insert( alias ).second; n++ )
+                alias = base + std::to_string(n);
+            gui_logger->warn("ThermoFun export: two records of the system have the symbol {}: DComp {} is written as {}",
+                             dc_sym(k), k, alias);
+            dc_file_symbol[k] = alias;
+            thf_plan.aliased[k] = alias;
+        }
+    }
     // A symbol is written once: the record that the GEMS system uses under that name is kept and the other is skipped.
     // A ReacDC written under the name of its last reactant gives way to a used record with that name;
     // between ReacDCs, the one whose own name is the symbol comes first.
     for( int own = 1; own >= 0; own-- )
         for( const auto& k: usedRc )
         {
-            if( ( thf_key_symbol(thf_plan.rc_raw[k]) == rc_product[k] ) != bool(own) )
+            if( ( thf_key_symbol(thf_plan.rc_raw[k]) == thf_key_symbol(rc_reactants[k].empty() ? thf_plan.rc_raw[k] : rc_reactants[k].back()) ) != bool(own) )
                 continue;
+            const std::string name = thf_key_symbol( rc_reactants[k].empty() ? thf_plan.rc_raw[k] : rc_reactants[k].back() );
+            const bool newName = takenNames.insert( name ).second;
             if( taken.insert( rc_product[k] ).second )
                 in_rc.insert(k);
+            else if( newName )
+            {   // the names in GEMS are different, only the "(g)" makes the symbols equal: another symbol
+                const std::string base = rc_product[k] + "#" + thf_key_variant( thf_plan.rc_raw[k] );
+                std::string alias = base;
+                for( int n=2; !taken.insert( alias ).second; n++ )
+                    alias = base + std::to_string(n);
+                gui_logger->warn("ThermoFun export: two records of the system have the symbol {}: ReacDC {} is written as {}",
+                                 rc_product[k], k, alias);
+                rc_product[k] = alias;
+                thf_plan.aliased[k] = alias;
+                in_rc.insert(k);
+            }
             else
                 gui_logger->warn("ThermoFun export: ReacDC {} is skipped: the symbol {} is already written for a record of the system",
                                  k, rc_product[k]);
@@ -464,13 +533,13 @@ static void thf_make_plan( const TCStringArray& dcKeys, const TCStringArray& rcK
     if( !used.system )
     {   // the other records of the database, if their symbol is free
         for( const auto& k: dcKeys )
-            if( !in_dc.count(thf_rtrim(k)) && taken.insert( thf_key_symbol(k) ).second )
+            if( !in_dc.count(thf_rtrim(k)) && taken.insert( dc_sym(thf_rtrim(k)) ).second )
                 in_dc.insert( thf_rtrim(k) );
         for( const auto& k: rcKeys )
             if( !in_rc.count(thf_rtrim(k)) && taken.insert( rc_product[thf_rtrim(k)] ).second )
                 in_rc.insert( thf_rtrim(k) );
     }
-    for( const auto& k: dcKeys ) if( in_dc.count(thf_rtrim(k)) ) thf_plan.dc_symbol[thf_rtrim(k)] = thf_key_symbol(k);
+    for( const auto& k: dcKeys ) if( in_dc.count(thf_rtrim(k)) ) thf_plan.dc_symbol[thf_rtrim(k)] = dc_sym(thf_rtrim(k));
     for( const auto& k: rcKeys ) if( in_rc.count(thf_rtrim(k)) ) thf_plan.rc_symbol[thf_rtrim(k)] = rc_product[thf_rtrim(k)];
 
     // records that the reactions need and that are not in the file
@@ -491,7 +560,7 @@ static void thf_make_plan( const TCStringArray& dcKeys, const TCStringArray& rcK
             auto& syms = reacdc ? thf_plan.rc_symbol : thf_plan.dc_symbol;
             if( syms.count(key) )
                 continue;
-            const std::string base = reacdc ? rc_product[key] : thf_key_symbol( thf_plan.dc_raw[key] );
+            const std::string base = reacdc ? rc_product[key] : dc_sym(key);
             std::string alias = base + "#" + thf_key_variant( reacdc ? thf_plan.rc_raw[key] : thf_plan.dc_raw[key] );
             for( int n=2; taken.count(alias); n++ )
                 alias = base + "#" + thf_key_variant( reacdc ? thf_plan.rc_raw[key] : thf_plan.dc_raw[key] ) + std::to_string(n);
@@ -612,6 +681,9 @@ QJsonArray TDComp::all_to_thermofun()
     TReacDC::pm->thf_keys( aRC1 );
 
     thf_exported_keys.clear();
+    thf_water_reference.clear();
+    std::string waterKey;            // the record that gives the water reference
+    bool waterIsUsed = false;        // it is a record of the project or system
     thf_make_plan( aDC1, aRC1 );
     for( const auto& plan_key: thf_plan.dc_order )
     {
@@ -662,7 +734,31 @@ QJsonArray TDComp::all_to_thermofun()
         auto method = thf_convert_dcomp_TPMethods0(dcp->pct[0]);
         // special case for water solvent
         if ( dcp->PdcC == 'W')
+        {
             method = thf_convert_dcomp_TPMethods0('J');
+            // the file has one water reference: that of the water of the project or system, else of the first water
+            const std::string reference = ( toupper( dcp->pct[3] ) == CEM_H2O_NEA_HGK ) ? "NEA_HGK" : "HKF_HGK_1974";
+            const bool usedWater = thf_plan.dc_used.count( plan_key ) > 0;
+            if( thf_water_reference.empty() )
+            {
+                thf_water_reference = reference;
+                waterKey = plan_key;
+                waterIsUsed = usedWater;
+            }
+            else
+            {
+                const bool replace = usedWater && !waterIsUsed;
+                if( reference != thf_water_reference )
+                    gui_logger->warn("ThermoFun export: the water records {} ({}) and {} ({}) have different references; the file has that of {}",
+                                     waterKey, thf_water_reference, plan_key, reference, replace ? plan_key : waterKey);
+                if( replace )
+                {
+                    thf_water_reference = reference;
+                    waterKey = plan_key;
+                    waterIsUsed = true;
+                }
+            }
+        }
         auto method0 = method;
         if( !method.empty() )
         {
@@ -673,9 +769,12 @@ QJsonArray TDComp::all_to_thermofun()
                     QJsonObject oTPMethods0;
                     oTPMethods0["method"] = method;
 
-                    oTPMethods0["limitsTP"] = QJsonObject( {{"lowerT", dcp->TCint[ii]+273.15 },
-                                                            {"upperT", dcp->TCint[ii+dcp->NeCp]+273.15 },
-                                                            {"range", true} });
+                    // GEMS uses the first interval below its range and the last one above it. An upper bound that is not
+                    // above the lower one (for example 298.15 to 298.15 K) is left open, so the interval holds at every T above.
+                    QJsonObject limits( {{"lowerT", dcp->TCint[ii]+273.15 }, {"range", true}} );
+                    if( dcp->TCint[ii+dcp->NeCp] > dcp->TCint[ii] )
+                        limits["upperT"] = dcp->TCint[ii+dcp->NeCp]+273.15;
+                    oTPMethods0["limitsTP"] = limits;
                     QJsonObject oCp = thf_object_column( "values", dcp->Cp, MAXCPCOEF, dcp->NeCp, ii );
                     oCp.insert("names", QJsonArray{"a0","a1","a2","a3","a4","a5","a6","a7","a8","a9","a10"} );
                     oCp.insert("units", QJsonArray{"J/(mol*K)","J/(mol*K^2)","(J*K)/mol","J/(mol*K^0.5)","J/(mol*K^3)",
@@ -685,6 +784,15 @@ QJsonArray TDComp::all_to_thermofun()
                     if(dcp->FtP && ii<dcp->Nft)
                     {
                         QJsonObject oFtP= thf_object_column( "values", dcp->FtP, 5, dcp->Nft, ii );
+                        oFtP.insert("names", QJsonArray{"Temperature", "dS", "dH", "dV", "dT/dP"} );
+                        oFtP.insert("units", QJsonArray{"K", "J/(mol*K)", "J/mol", "J/bar","K/bar"} );
+                        oTPMethods0["m_phase_trans_props"] = oFtP;
+                    }
+                    else if( !(dcp->FtP && dcp->Nft > 0) && ii+1 < dcp->NeCp )
+                    {
+                        // without transition data GEMS adds no jump at a boundary; ThermoFun needs a transition there, so it
+                        // gets one with zero changes at the upper bound of this interval
+                        QJsonObject oFtP( {{"values", QJsonArray{ dcp->TCint[ii+dcp->NeCp]+273.15, 0., 0., 0., 0. }}} );
                         oFtP.insert("names", QJsonArray{"Temperature", "dS", "dH", "dV", "dT/dP"} );
                         oFtP.insert("units", QJsonArray{"K", "J/(mol*K)", "J/mol", "J/bar","K/bar"} );
                         oTPMethods0["m_phase_trans_props"] = oFtP;
@@ -736,6 +844,13 @@ QJsonArray TDComp::all_to_thermofun()
         }
 
         method = thf_convert_dcomp_TPMethods2(dcp->pct[2]);
+        // 'N' (no pressure correction) gives the ideal gas volume only to a gas; another species keeps its volume, so no method is written
+        if( dcp->pct[2] == CPM_OFF && !thf_convert_dcomp_class(dcp->PdcC).contains("1") )
+            method = QJsonObject();
+        // GEMS gives every gas and plasma species the ideal gas volume V = RT/P; a gas without a volume method gets mv_pvnrt
+        const char aggregate = *db->FldKey(0);
+        if( method.empty() && ( aggregate == CP_GAS || aggregate == CP_GASI ) && thf_convert_dcomp_class(dcp->PdcC).contains("1") )
+            method = thf_convert_dcomp_TPMethods2( CPM_OFF );
         if( !method.empty() )
         {
             QJsonObject oTPMethods2;
@@ -829,6 +944,13 @@ QJsonArray TReacDC::all_to_thermofun( QJsonArray& subsArray )
         //     thermo_data["m_expansivity"] = QJsonObject();
         //     thermo_data["reaction"] = QJsonObject(); // reaction_symbol[0]  not in DComp ?
         //     thermo_data["limitsTP"] = QJsonObject(); //   s.properties.limitsTP only into TPMethods ?
+        // A reaction-defined solid with pressure mode N and a volume in its record keeps that volume: mv_constant on the substance.
+        // Its reaction then has no volume, so G changes with P by exactly that volume.
+        const double nuSolid = ( rcp->scDC && rcp->nDC > 0 ) ? rcp->scDC[rcp->nDC-1] : 0.;
+        const bool solidVolume = rcp->pstate[0] == CP_SOLID && toupper( rcp->pct[2] ) == CPM_OFF && nuSolid != 0. && rcp->Vs[1] != 0.
+                                 && !IsDoubleEmpty( rcp->Vs[1] ) && !IsFloatEmpty( float( rcp->Vs[1] ) );
+        if( solidVolume )
+            thermo_data["TPMethods"] = QJsonArray( { QJsonObject( {{"method", thf_convert_dcomp_TPMethods2( CPM_CON )}} ) } );
         subsArray.append(thermo_data);
         thf_exported_keys.push_back( "RC\t" + plan_key + "\t" + species_symbol );
 
@@ -847,8 +969,9 @@ QJsonArray TReacDC::all_to_thermofun( QJsonArray& subsArray )
                                                        {"values",QJsonArray({rcp->Hs[0]})}});
         reaction_data["drsm_entropy"] = QJsonObject( {{"units",QJsonArray({"J/(mol*K)"})},
                                                       {"values",QJsonArray({rcp->Ss[0]})}});
-        reaction_data["drsm_volume"] = QJsonObject( {{"units",QJsonArray({"J/bar"})},
-                                                     {"values",QJsonArray({rcp->Vs[0]})}});
+        if( !solidVolume )
+            reaction_data["drsm_volume"] = QJsonObject( {{"units",QJsonArray({"J/bar"})},
+                                                         {"values",QJsonArray({rcp->Vs[0]})}});
         QJsonArray datasources;
         for(int isd=0; isd<rcp->Nsd; isd++)
             datasources.append( thf_string(rcp->sdref[isd],V_SD_RKLEN).c_str() );
@@ -868,7 +991,10 @@ QJsonArray TReacDC::all_to_thermofun( QJsonArray& subsArray )
         {
             QJsonObject oTPMethods0;
             oTPMethods0["method"] = method;
-            if( rcp->pKt )
+            // the extrapolation methods (0 to 3) of GEMS make their own coefficients from S, H and Cp; the stored ones are not used
+            const char CE = toupper( rcp->pct[1] );
+            const bool extrapolation = CE == CTM_EK0 || CE == CTM_EK1 || CE == CTM_EK2 || CE == CTM_EK3;
+            if( rcp->pKt && !extrapolation )
             {
                 QJsonObject opKt = thf_object( "values", rcp->pKt, MAXCPCOEF );
                 oTPMethods0["logk_ft_coeffs"] = opKt;
@@ -914,10 +1040,59 @@ QJsonArray TReacDC::all_to_thermofun( QJsonArray& subsArray )
                 else
                     oTPMethods1["dr_marshall_franck_coeffs"] = thf_object( "values", rcp->DSt, MAXCPCOEF );
             }
+            if( method.contains("8") && rcp->logK && rcp->TCint && rcp->nTp > 0 )
+            {
+                // The log K table of GEMS: one row per pressure, one column per temperature; linear interpolation.
+                // With 2 or fewer pressure points GEMS uses the first row at every pressure, so only that row is written.
+                const int nT = rcp->nTp;
+                const int nP = ( rcp->nPp > 2 && rcp->Pint ) ? rcp->nPp : 1;
+                QJsonArray temperatures, pressures, logK;
+                for( int it = 0; it < nT; it++ )
+                    temperatures.append( rcp->TCint[it] + 273.15 );
+                for( int ip = 0; ip < nP; ip++ )
+                {
+                    if( nP > 1 )
+                        pressures.append( rcp->Pint[ip] * 1e05 );
+                    for( int it = 0; it < nT; it++ )
+                        logK.append( rcp->logK[ ip*nT + it ] );
+                    if( nT == 1 )
+                        logK.append( rcp->logK[ ip ] );
+                }
+                if( nT == 1 )
+                {   // ThermoFun needs two temperatures: the same log K is written 0.01 K higher; the limits stay at the one temperature
+                    temperatures.append( rcp->TCint[0] + 273.15 + 0.01 );
+                    gui_logger->warn("ThermoFun export: ReacDC {}: its log K table has one temperature and is valid only there", species_symbol );
+                }
+                QJsonObject table( {{"temperatures", temperatures}, {"logK", logK}} );
+                if( nP > 1 )
+                    table["pressures"] = pressures;
+                oTPMethods1["tp_table"] = table;
+                oTPMethods1["interpolation"] = "lagrange";
+                oTPMethods1["interpolation_order"] = 1;
+                // the limits are those of the table (TCint holds the grid, not an interval)
+                QJsonObject limits( {{"lowerT", rcp->TCint[0]+273.15 }, {"upperT", rcp->TCint[nT-1]+273.15 }} );
+                if( nP > 1 )
+                {
+                    limits["lowerP"] = rcp->Pint[0]*1e05;
+                    limits["upperP"] = rcp->Pint[nP-1]*1e05;
+                }
+                else if( rcp->nPp < 2 && rcp->Pint && rcp->Pint[1] > rcp->Pint[0] )
+                {   // GEMS uses a table with one pressure in this interval only
+                    limits["lowerP"] = rcp->Pint[0]*1e05;
+                    limits["upperP"] = rcp->Pint[1]*1e05;
+                }
+                oTPMethods1["limitsTP"] = limits;
+            }
             arrTPMethods.append(oTPMethods1);
         }
 
         method = thf_convert_reacdc_TPMethods2(rcp->pct[2]);
+        // the solid keeps its own constant volume (above), so its reaction gets no volume term: P is counted once
+        if( solidVolume )
+            method = QJsonObject();
+        // GEMS adds no volume term to a Ryzhenko-Bryzgalin or a Marshall-Franck reaction: its pressure dependence is in the model
+        if( toupper( rcp->pct[1] ) == CTM_MRB || toupper( rcp->pct[1] ) == CTM_DKR )
+            method = QJsonObject();
         if( !method.empty() )
         {
             QJsonObject oTPMethods2;

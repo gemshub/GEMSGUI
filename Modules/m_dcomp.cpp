@@ -782,7 +782,8 @@ NEXT:
             ParCor();
         goto RESULT;
     }
-    if ((25.0 == TCst) && (1.0 == Pst) ) // DM 29.10.2024 check if different std T and P are used for record calc.
+    // no question when the record is calculated at the Tr, Pr of a reaction: "No" would skip that calculation
+    if ((25.0 == TCst) && (1.0 == Pst) && dcp->TCst == TCst && dcp->Pst == Pst ) // DM 29.10.2024
     {
         if( !vfQuestion( window(), GetName(),
                      "Calculate standard values of Cp, Vm, (Alpha, Beta)?" ))
@@ -791,22 +792,12 @@ NEXT:
     // load TPWORK to calc Cp Vm
     aW.ods_link(0);
     aW.set_zero(0);
-    if ((dcp->TCst != TCst) || (dcp->Pst != Pst) ) // DM 29.10.2024 check if different std T and P are used for record calc.
-    {
-        if ((TCst != 298.15) || (Pst != 1.0) )
-        {
-            aW.twp->P = Pst;
-            aW.twp->TC = TCst;
-            aW.twp->Pst = Pst;
-            aW.twp->TCst = TCst;
-        }
-        else
-        {
-            aW.twp->P = dcp->Pst;
-            aW.twp->TC = dcp->TCst;
-            aW.twp->Pst = dcp->Pst;
-            aW.twp->TCst = dcp->TCst;
-        }
+    if ((dcp->TCst != TCst) || (dcp->Pst != Pst) ) // DM 29.10.2024: at the Tr, Pr of a reaction (TCst in C)
+    {   // the methods start from the record's own TCst
+        aW.twp->P = Pst;
+        aW.twp->TC = TCst;
+        aW.twp->Pst = Pst;
+        aW.twp->TCst = TCst;
     }
     else
     {
@@ -1403,6 +1394,8 @@ void TDComp::TryRecInp( const char *key_, time_t& time_s, int q, bool save )
         time_s = db->Rtime();
         if(aObj[ o_dcsdref ]->GetN() != dc[q].Nsd) {
             gui_logger->warn("record {} illegal Nsd {}", str_key, dc[q].Nsd);
+            // use the real size of the list, else the next record read into this slot writes past it
+            dc[q].Nsd = static_cast<short>( aObj[ o_dcsdref ]->GetN() );
         }
         return;
     case UNDF_:
