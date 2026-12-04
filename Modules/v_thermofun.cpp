@@ -8,6 +8,7 @@
 #include <set>
 #include <cmath>
 #include <algorithm>
+#include <cstring>
 
 static QJsonObject thf_convert_dcomp_aggregate_state(char type);
 static QJsonObject thf_convert_dcomp_TPMethods0(char type);
@@ -20,7 +21,10 @@ static QJsonObject thf_convert_reacdc_TPMethods2(char type);
 
 std::string thf_string(const char *value, size_t size)
 {
-    auto val = std::string( value, 0, size );
+    // A record text field has a fixed size and can have no end zero; a missing field gives an empty text
+    if( !value )
+        return "";
+    auto val = std::string( value, strnlen( value, size ) );
     strip(val);
     return val;
 }
