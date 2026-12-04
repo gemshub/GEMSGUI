@@ -77,19 +77,6 @@ jobs:
           restore-keys: |
             ccache-${{ matrix.os }}-
 
-      # TEMPORARY (branch develop_gems3kv5 test): GEMS3K and Optima are built from the gemshub repositories
-      # instead of the conda gems3k package; revert together with environment.devenv.yml before merging.
-      # conda activate is not hooked into Git Bash on Windows (CONDA_PREFIX stays unset), so the
-      # environment is activated from cmd, which the build step below uses as well.
-      - name: Build Optima and GEMS3K from the gemshub repositories
-        shell: cmd
-        env:
-          OPTIMA_REF: ${{ vars.OPTIMA_REF || 'optima_develop' }}
-          GEMS3K_REF: ${{ vars.GEMS3K_REF || 'master' }}
-        run: |
-          call conda activate GEMSGUI || goto :eof
-          "C:\Program Files\Git\bin\bash.exe" .github/scripts/build-gems3k-optima.sh || goto :eof
-
       - name: Building, Testing & Installing GEMSGUI (Windows)
         shell: cmd
         run: |
@@ -127,7 +114,7 @@ jobs:
           cp "${{ github.workspace }}/Resources/rungems3.bat" "${{ github.workspace }}/${{ steps.strings.outputs.deploy-name }}"
           cp "${{ github.workspace }}/Resources/README-windows.txt" "${{ github.workspace }}/${{ steps.strings.outputs.deploy-name }}/README.txt"
 
-      # TEMPORARY (branch develop_gems3kv5 test): what this package was built from
+      # What this package was built from
       - name: Write build info
         shell: bash
         env:
@@ -136,8 +123,6 @@ jobs:
           cat > "${{ github.workspace }}/${{ steps.strings.outputs.deploy-name }}/BUILD_INFO.txt" <<EOF
           GEMSGUI branch: $REF_NAME
           GEMSGUI commit: ${{ github.sha }}
-          GEMS3K:  ${GEMS3K_REF_USED:-?} @ ${GEMS3K_COMMIT:-?}
-          Optima:  ${OPTIMA_REF_USED:-?} @ ${OPTIMA_COMMIT:-?}
           EOF
 
       - name: Create zip archive (Windows)
