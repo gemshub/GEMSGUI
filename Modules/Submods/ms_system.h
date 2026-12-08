@@ -194,6 +194,7 @@ protected:
     void make_syst_sizes();
     void make_syst();
     void systbc_calc( int mode );
+    void warnComposNotAdded( int j );
 
    void PHbcalcSysEq( double *MsysC, double *MaqC, double *R1C,
                   double *VaqC, double *VsysC );

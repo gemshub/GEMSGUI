@@ -18,6 +18,7 @@
 //-------------------------------------------------------------------
 //
 
+#include <set>
 #include "m_compos.h"
 #include "m_syseq.h"
 #include "s_formula.h"
@@ -440,6 +441,41 @@ void TSyst::make_syst()
             Psw[i] = S_ON;
 }
 
+// Warns when a composition of the recipe is not added to the bulk composition, because it has an element
+// that is switched off or not in the system. A composition switched off by the user gives no warning.
+// Each composition is reported once for the same missing elements.
+void TSyst::warnComposNotAdded( int j )
+{
+    static std::set<std::string> reported;
+    TCompos* aCMP = dynamic_cast<TCompos *>( aMod[RT_COMPOS].get() );
+    RMULTS* mup = TRMults::sm->GetMU();
+    time_t crt;
+    aCMP->ods_link(0);
+    aCMP->TryRecInp( mup->SA[j], crt, 0 );
+    std::string missing;
+    for( int ii=0; ii<aCMP->bcp->N; ii++ )
+    {
+        bool on = false;
+        for( int i=0; i<mup->N && !on; i++ )
+            on = sy.Icl[i] != S_OFF && !memcmp( mup->SB[i], aCMP->bcp->SB[ii], MAXICNAME+MAXSYMB );
+        if( !on )
+        {
+            std::string ic = char_array_to_string( aCMP->bcp->SB[ii], MAXICNAME );
+            strip( ic );
+            missing += ( missing.empty() ? "" : ", " ) + ic;
+        }
+    }
+    if( missing.empty() )
+        return;
+    std::string name = char_array_to_string( mup->SA[j], MAXCMPNAME );
+    strip( name );
+    if( !reported.insert( name + "|" + missing ).second )
+        return;
+    gui_logger->warn( "Composition {} ({} {}) is not added to the bulk composition: "
+                      "its elements {} are switched off or not in the system.",
+                      name, sy.XeA[j], sy.XAun[j], missing );
+}
+
 // calck  bulk chemical composition of the system
 // mode == 0 - set zero to B, mode != 0 add data to B
 void TSyst::systbc_calc( int mode )
@@ -536,8 +572,13 @@ void TSyst::systbc_calc( int mode )
         aCMP->ods_link(0);
         for( j=0; j<mup->La; j++ )
         {
-            if( sy.Acl[j] == S_OFF || approximatelyZero(sy.XeA[j]) || IsDoubleEmpty( sy.XeA[j] ))
+            if( approximatelyZero(sy.XeA[j]) || IsDoubleEmpty( sy.XeA[j] ))
                 continue;
+            if( sy.Acl[j] == S_OFF )
+            {
+                warnComposNotAdded( j );
+                continue;
+            }
             //Xincr = 0.;
             ACmw = 0.;
             memset( A, 0, sizeof(double)*mup->N );
