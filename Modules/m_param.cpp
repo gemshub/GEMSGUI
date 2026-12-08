@@ -1359,8 +1359,9 @@ double TProfil::ComputeEquilibriumState( /*long int& NumPrecLoops,*/ long int& N
       TNodeGUI& node = calcNode();
       DATABR* dbr = node.pCNode();
       const DATACH* dch = node.pCSD();
-      // GEM_run() writes these from the node; they are put back after, so the GUI keeps its own values
-      const double TCc = pmp->TCc, Tc = pmp->Tc, Pc = pmp->Pc, VXc = pmp->VXc, kTau = pmp->kTau, kdT = pmp->kdT;
+      // GEM_run() writes these from the node; they are put back after, so the GUI keeps its own values.
+      // The system volume VXc is a result of the calculation, so it is not put back.
+      const double TCc = pmp->TCc, Tc = pmp->Tc, Pc = pmp->Pc, kTau = pmp->kTau, kdT = pmp->kdT;
       // the inputs, from MULTI; the node keeps its own last answer, which a retry can start from
       dbr->TK = pmp->TCc + C_to_K;
       dbr->P = pmp->Pc * bar_to_Pa;
@@ -1391,7 +1392,7 @@ double TProfil::ComputeEquilibriumState( /*long int& NumPrecLoops,*/ long int& N
       const long int st = node.GEM_run( false );
       showMss = showMss0;
       node.SyncMultiWithDataBr();   // a retry can return an earlier attempt, kept only in the node
-      pmp->TCc = TCc; pmp->Tc = Tc; pmp->Pc = Pc; pmp->VXc = VXc; pmp->kTau = kTau; pmp->kdT = kdT;
+      pmp->TCc = TCc; pmp->Tc = Tc; pmp->Pc = Pc; pmp->kTau = kTau; pmp->kdT = kdT;
       long int numK2 = 0;
       calcTime = node.GEM_CalcTime( numK2, NumIterFIA, NumIterIPM );
       pmp->t_elap_sec = calcTime;
