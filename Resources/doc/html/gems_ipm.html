@@ -1518,9 +1518,9 @@ investigating a difficult case.</p>
         <tr>
           <td style="vertical-align: top;"><a name="Pa_OSW"></a><tt>Pa_OSW</tt><br><small>not on the Controls page</small></td>
           <td style="vertical-align: top;"><tt>pa_OptimaStallWindow</tt></td>
-          <td style="vertical-align: top;">500</td>
+          <td style="vertical-align: top;">100</td>
           <td style="vertical-align: top;">Stops a calculation that has not improved for this many iterations, so a retry can start sooner.</td>
-          <td style="vertical-align: top;">Lower it to save time on systems that often get stuck; raise it if slow but steady systems are stopped too early. Values below 500 are not recommended.</td>
+          <td style="vertical-align: top;">Lower it to save time on systems that often get stuck; raise it if slow but steady systems are stopped too early. Values below 100 are not recommended. A project from an earlier version keeps its stored value.</td>
           <td style="vertical-align: top;">0 = never stop early.</td>
         </tr>
         <tr>
@@ -1710,8 +1710,8 @@ The full list, with the settings that have no effect, is in the GEMS3K
         </tr>
         <tr>
           <td style="vertical-align: top;"><tt>pa_OptimaTailDryOnly</tt></td>
-          <td style="vertical-align: top;">2 (on)</td>
-          <td style="vertical-align: top;">Sets where the tail stop acts.</td>
+          <td style="vertical-align: top;">4 (on)</td>
+          <td style="vertical-align: top;">Sets where the tail stop acts. 4 = also in a cold calculation without pH, Eh or O2 targets, when the remaining error is only on members of nearly absent solid solutions. Optima then holds these phases and checks the result, also after a phase-selection solve.</td>
         </tr>
         <tr>
           <td style="vertical-align: top;"><tt>pa_OptimaWaterKeep</tt></td>
@@ -1785,8 +1785,8 @@ The full list, with the settings that have no effect, is in the GEMS3K
         </tr>
         <tr>
           <td style="vertical-align: top;"><tt>pa_OptimaTwinLabel</tt></td>
-          <td style="vertical-align: top;">1 (on)</td>
-          <td style="vertical-align: top;">Two copies of one solid solution can be present at two different compositions. After an Optima calculation, each composition goes into the copy whose major end-members (class M) it holds most. This is done only when the two copies have the same species, standard energies, limits and mixing parameters. G does not change. 0 = off.</td>
+          <td style="vertical-align: top;">2 (on)</td>
+          <td style="vertical-align: top;">Two copies of one solid solution can be present at two different compositions. After an Optima calculation, each composition goes into the copy whose major end-members (class M) it holds most. This is done only when the two copies have the same species, standard energies, limits and mixing parameters. G does not change. 2 = also when only one copy is present. 1 = only when both copies are present. 0 = off.</td>
         </tr>
         <tr>
           <td style="vertical-align: top;"><tt>pa_OptimaFloorCurvature</tt></td>
@@ -1825,7 +1825,7 @@ The full list, with the settings that have no effect, is in the GEMS3K
         </tr>
         <tr>
           <td style="vertical-align: top;"><tt>pa_OptimaPartialPivLU</tt></td>
-          <td style="vertical-align: top;">100 (on)</td>
+          <td style="vertical-align: top;">80 (on)</td>
           <td style="vertical-align: top;">Optima uses a faster method for its linear equations when there are at least this number of equations.</td>
         </tr>
         <tr>
@@ -1933,6 +1933,96 @@ The full list, with the settings that have no effect, is in the GEMS3K
           <td style="vertical-align: top;">500 (on)</td>
           <td style="vertical-align: top;">Needs a build with Optima. A solid can be left out or be in a trace amount and still tend to form. Then Optima finishes the result. The solver keeps the new result only if it is better. The calculation can stop at its iteration limit, or it can fail to solve its equations. Then Optima finishes it from the point where it stopped. A dissolved species can also have an activity that differs from its molality times its activity coefficient by more than 0.01 in log10. Then Optima also finishes the result. If only species that depend on an undetermined redox level differ, there is no finish, only a warning.</td>
         </tr>
+        <tr>
+          <td style="vertical-align: top;"><tt>pa_OptimaCopySwap</tt></td>
+          <td style="vertical-align: top;">1 (on)</td>
+          <td style="vertical-align: top;">A solid solution can have two copies with the same end-members and standard energies. When one copy holds the phase and the other is absent, Optima moves the amounts to the other copy and solves again once. The result with the lower G stays. 0 = off.</td>
+        </tr>
+        <tr>
+          <td style="vertical-align: top;"><tt>pa_OptimaTpdReseed</tt></td>
+          <td style="vertical-align: top;">1 (on)</td>
+          <td style="vertical-align: top;">A solid solution can hold almost nothing but lower G at a different composition. Then Optima puts a small amount of it at that composition and solves again once. The result with the lower G stays. 0 = off.</td>
+        </tr>
+        <tr>
+          <td style="vertical-align: top;"><tt>pa_OptimaFinishPolish</tt></td>
+          <td style="vertical-align: top;">1 (on)</td>
+          <td style="vertical-align: top;">A result from the final finish step gets one short Optima solve (at most 100 iterations) from that point. Optima keeps the new result only if it converges. 0 = off.</td>
+        </tr>
+        <tr>
+          <td style="vertical-align: top;"><tt>pa_OptimaLSSkipHessian</tt></td>
+          <td style="vertical-align: top;">1 (on)</td>
+          <td style="vertical-align: top;">Optima calculates only the error at a trial point of the line search. It calculates the full derivatives only at the point that it accepts. This makes each iteration faster. 0 = off.</td>
+        </tr>
+        <tr>
+          <td style="vertical-align: top;"><tt>pa_OptimaExactActivity</tt></td>
+          <td style="vertical-align: top;">1 (on)</td>
+          <td style="vertical-align: top;">Optima takes the derivatives of the activity coefficients from the activity model itself, not from small trial changes. This applies to the Pitzer, SIT, Helgeson and Davies aqueous models and to the ideal, Guggenheim, Redlich-Kister, regular, Van Laar and Berman solution models. Above an ionic strength of 100 molal, Optima uses trial changes. 2 = exact derivatives for all aqueous species. 0 = off.</td>
+        </tr>
+        <tr>
+          <td style="vertical-align: top;"><tt>pa_OptimaColdTieSeed</tt></td>
+          <td style="vertical-align: top;">1e-6 (on)</td>
+          <td style="vertical-align: top;">In the cold start, two or more members of a phase can have the same price. Each such member then starts at most at this fraction of the phase amount. 0 = off.</td>
+        </tr>
+        <tr>
+          <td style="vertical-align: top;"><tt>pa_OptimaEarlyCapWait</tt></td>
+          <td style="vertical-align: top;">100 (on)</td>
+          <td style="vertical-align: top;">In a cold calculation, the early cap (<tt>pa_OptimaEarlyStabilityAt</tt>) does not stop a solve while its error still becomes smaller. It waits for at most this number of iterations. 0 = off.</td>
+        </tr>
+        <tr>
+          <td style="vertical-align: top;"><tt>pa_OptimaStallWindowWarm</tt></td>
+          <td style="vertical-align: top;">200 (on)</td>
+          <td style="vertical-align: top;">A warm calculation waits at least this number of iterations before <tt>pa_OptimaStallWindow</tt> stops it. A warm calculation starts near its result, so a slow part often ends in success. 0 = the same as a cold calculation.</td>
+        </tr>
+        <tr>
+          <td style="vertical-align: top;"><tt>pa_OptimaDryTrapFloor</tt></td>
+          <td style="vertical-align: top;">0.01 (on)</td>
+          <td style="vertical-align: top;">For concentrated brines (Pitzer or UNIQUAC water). A cold solve can stop with almost no water while the bulk can form much more. Then Optima solves again and keeps the water at or above this fraction of the largest water amount that the bulk can form. Then it lowers this floor as far as the water model allows, and solves one last time without the floor. 0 = off.</td>
+        </tr>
+        <tr>
+          <td style="vertical-align: top;"><tt>pa_OptimaHydDissolve</tt></td>
+          <td style="vertical-align: top;">1 (on)</td>
+          <td style="vertical-align: top;">The water phase can be absent but tend to form while hydrated solids are present. Then the smallest hydrate gives its water to the water phase, for one solve. A free solve follows. This occurs at most once in a calculation. 0 = off.</td>
+        </tr>
+        <tr>
+          <td style="vertical-align: top;"><tt>pa_OptimaWaterCap</tt></td>
+          <td style="vertical-align: top;">1 (on)</td>
+          <td style="vertical-align: top;">In phase selection, the dissolved species can be more than the water. Then Optima puts water back once in a calculation. In that solve, no solid can hold more than half of that water. A free solve follows. 0 = off.</td>
+        </tr>
+        <tr>
+          <td style="vertical-align: top;"><tt>pa_NoWaterLogO2</tt></td>
+          <td style="vertical-align: top;">-20 (on)</td>
+          <td style="vertical-align: top;">For a system without an aqueous phase, where O2 is a gas species and no other species fixes the redox level. The solver fixes the O2 fugacity at 10^value bar. A GEMS3K IPM calculation of such a system uses the Optima path. 0 = off.</td>
+        </tr>
+        <tr>
+          <td style="vertical-align: top;"><tt>pa_IpmNoProgressNoSS</tt></td>
+          <td style="vertical-align: top;">100 (on)</td>
+          <td style="vertical-align: top;">The same as <tt>pa_IpmNoProgress</tt>, while no solid solution is present. When a solid solution is present, <tt>pa_IpmNoProgress</tt> applies. 0 = always <tt>pa_IpmNoProgress</tt>.</td>
+        </tr>
+        <tr>
+          <td style="vertical-align: top;"><tt>pa_IpmQrGivens</tt></td>
+          <td style="vertical-align: top;">20 (on)</td>
+          <td style="vertical-align: top;">With <tt>pa_IpmQrSortPivot</tt>, a large step of a system with at least this number of elements is solved row by row. This method skips the zero values and is faster. 0 = off.</td>
+        </tr>
+        <tr>
+          <td style="vertical-align: top;"><tt>pa_SatTest</tt></td>
+          <td style="vertical-align: top;">1e-4 (on)</td>
+          <td style="vertical-align: top;">Phase selection can add a solid phase in a calculation that then becomes undersaturated by more than this value (log10). Then the GEMS3K IPM solver removes it again, once in a calculation. It comes back only when it is oversaturated by more than <tt>pa_DF</tt>. 0 = off.</td>
+        </tr>
+        <tr>
+          <td style="vertical-align: top;"><tt>pa_IpmTwinLabel</tt></td>
+          <td style="vertical-align: top;">1 (on)</td>
+          <td style="vertical-align: top;">After a GEMS3K IPM calculation, a solid solution held by one of two identical copies goes into the copy whose major end-members fit its composition best. This is the same as <tt>pa_OptimaTwinLabel</tt> = 2. G does not change. 0 = off.</td>
+        </tr>
+        <tr>
+          <td style="vertical-align: top;"><tt>pa_NativeFinishTarget</tt></td>
+          <td style="vertical-align: top;">1 (on)</td>
+          <td style="vertical-align: top;">Needs a build with Optima. The Optima finish (<tt>pa_NativeOptimaFinish</tt>) also runs when a pH or Eh target is set. The GEMS3K IPM solver does not use the target, so the finish runs without it. 0 = off.</td>
+        </tr>
+        <tr>
+          <td style="vertical-align: top;"><tt>pa_IpmBrineDryStart</tt></td>
+          <td style="vertical-align: top;">0.01 (on)</td>
+          <td style="vertical-align: top;">For brine water (Pitzer, EUNIQUAC or ELVIS) only. A start with less water than this fraction of the largest water amount that the bulk can form gets that amount of water. 0 = off.</td>
+        </tr>
       </tbody>
     </table>
 
@@ -1942,11 +2032,13 @@ The full list, with the settings that have no effect, is in the GEMS3K
   orders of magnitude on large systems. Use it where it improves the answer, not by default.</li>
   <li>Some strongly non-ideal systems may still be difficult to solve, even with Optima.</li>
   <li>SIA along a sequence can keep phases that are no longer stable when a phase boundary is crossed.</li>
-  <li>Close to the point where water runs out, AOP and SOP can fail and SHP can return a wrong result. Use AIA or HOP there.</li>
+  <li>Close to the point where water runs out, AOP and SOP can fail and SHP can return a wrong result. Use AIA or HOP there.
+  For concentrated brines (Pitzer, EUNIQUAC or ELVIS water), both solvers keep a small amount of water at the start and then remove this limit (<tt>pa_OptimaDryTrapFloor</tt>, <tt>pa_IpmBrineDryStart</tt>).</li>
   <li>Without a redox couple in the system, the energy and amounts are well defined but Eh is not, and it can differ between runs and modes. Compare solvers on energy and phases, not Eh.</li>
+  <li>A system without water and without a redox couple: if O2 is a gas species, the solvers fix the O2 fugacity at 1e-20 bar (<tt>pa_NoWaterLogO2</tt> = -20).</li>
   <li>In very dry systems (no free water solution) pH, Eh and ionic strength are not meaningful and can differ between solvers; the phases are still correct.</li>
   <li>Trace elements: their mass balance can be relatively off in the Optima modes while the energy and the main elements are exact.</li>
-  <li>Solid solutions near a miscibility gap and duplicated twin phases cost many more iterations; the twin labels can swap between modes. The energy is the same.</li>
+  <li>Solid solutions near a miscibility gap and duplicated twin phases cost many more iterations. Both solvers put the composition of a twin phase into the copy whose major end-members fit it best (<tt>pa_OptimaTwinLabel</tt>, <tt>pa_IpmTwinLabel</tt>). The labels can still differ between modes. The energy is the same.</li>
 </ul>
 <p>The steps each mode runs, and the retries made before a failure is reported,
 are described in the GEMS3K documents
