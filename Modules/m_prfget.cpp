@@ -656,6 +656,8 @@ void TProfil::CalcBcc()
 //             kdTime: current time step (can be changed in TKinMet class)
 // Returns: elapsed calculation time in seconds
 //
+std::function<void( long int, long int )> TProfil::afterCalcEqstat;
+
 double TProfil::CalcEqstat( double &kdTime, const long kTimeStep, const double kTime )
 {
     TSysEq* STat = dynamic_cast<TSysEq *>(aMod[RT_SYSEQ].get());
@@ -696,6 +698,8 @@ double TProfil::CalcEqstat( double &kdTime, const long kTimeStep, const double k
 
    // run GEM calculation
    ComputeEquilibriumState( /*NumPrecLoops,*/ NumIterFIA, NumIterIPM );
+   if( afterCalcEqstat )
+       afterCalcEqstat( NumIterFIA, NumIterIPM );
 
 // new - possibly returns a new time step suggestion
    if( noZero(kdTime) )

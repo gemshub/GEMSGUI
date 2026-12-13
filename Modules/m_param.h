@@ -33,6 +33,7 @@
 #include "ms_system.h"
 #include "ms_multi_new.h"
 #include "ms_calc.h"
+#include <functional>
 
 class GemDataStream;
 class QWidget;
@@ -249,6 +250,9 @@ public:
     void PackSystat();
     //    double CalcEqstat( bool show_progress=true );
     double CalcEqstat(double &kdTime, const long kTimeStep = 0, const double kTime = 0.  );
+    /// Called after each equilibrium calculation of CalcEqstat() with its iteration counts; empty in the GUI.
+    /// The headless runner uses it to write one line per Process step.
+    static std::function<void( long int NumIterFIA, long int NumIterIPM )> afterCalcEqstat;
     double ComputeEquilibriumState( /*long int& NumPrecLoops,*/ long int& NumIterFIA, long int& NumIterIPM );
     /// True when the current Process finds its own titration amount (golden section, inverse titration).
     /// runningOnly: true only while that Process runs.
