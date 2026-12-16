@@ -63,7 +63,7 @@ jobs:
 
       - name: Configuring Conda Environment
         run: |
-          conda config --set always_yes yes --set changeps1 no
+          conda config --set always_yes yes --set changeps1 no --set channel_priority strict
           conda config --add channels conda-forge
           conda install conda-devenv
           conda run -n base python -m conda_devenv

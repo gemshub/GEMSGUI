@@ -49,12 +49,14 @@ Before building `GEMSGUI`, make sure you have the `conda-devenv` tool installed.
 conda install conda-devenv
 ```
 
-We will use this tool now to create the `GEMSGUI` conda environment which contains all the dependencies for building `GEMSGUI` code. In the terminal, do:
+We will use this tool now to create the `GEMSGUI` conda environment from the file `environment.devenv.yml`, which lists all the dependencies for building `GEMSGUI` code (conda-forge channel only, strict channel priority). The command is `conda-devenv` (with a hyphen; `conda devenv` is not a conda subcommand). In the terminal, do:
 
 ```sh
 cd path/to/GEMSGUI
-conda devenv
+conda-devenv --file environment.devenv.yml
 ```
+
+If `conda-devenv` is not found on the path, run it as a Python module from the base environment: `conda run -n base python -m conda_devenv`. To create the environment with `mamba` instead of `conda`, add `--env-manager mamba` (or set `CONDA_DEVENV_ENV_MANAGER=mamba`) and install the tool with `mamba install conda-devenv`.
 
 Once this step is successfully completed, you can activate the `GEMSGUI` conda environment as follows:
 
