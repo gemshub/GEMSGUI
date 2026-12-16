@@ -20,6 +20,7 @@
 #ifndef _m_process_h_
 #define _m_process_h_
 
+#include <functional>
 #include "v_module.h"
 #include "v_ipnc.h"
 #include "graph_window.h"
@@ -198,7 +199,7 @@ protected:
     void CalcPoint( int nPoint );
     void set_type_flags( char type);
 
-    void refreshState();
+    void refreshState( bool threadFinished = false );
     void reloadStartSystem();
 
     /// Start System record of a run with kinetics. The steps overwrite it; it is put back after the run,
@@ -261,6 +262,10 @@ public:
 
    class UserCancelException {};
     void internalCalc();
+    /// Called after each completed step with its index (from 0); not for the start calculation and the trials of a titration.
+    static std::function<void( long int step )> afterStep;
+    /// Loads the start System again after a stepwise run; call it in the window thread, when the calculation thread has ended.
+    void reloadAfterThread();
 
    double f_proc( double x );
 

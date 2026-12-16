@@ -31,6 +31,7 @@
 
 double ff_proc( double x, double );
 TProcess* TProcess::pm;
+std::function<void( long int )> TProcess::afterStep;
 
 TProcess::TProcess( uint nrt ):
         TCModule( nrt )
@@ -1474,6 +1475,8 @@ void TProcess::internalCalc()
             }
 
             if(!(pep->PsPro != S_OFF && pep->NP == 1 )) {
+                if( afterStep )
+                    afterStep( pep->Nst );
                 pep->Nst++;
             }
 
@@ -1566,14 +1569,23 @@ void TProcess::reloadStartSystem()
     }
 }
 
-void TProcess::refreshState()
+void TProcess::reloadAfterThread()
+{
+    try { refreshState( true ); }
+    catch( TError& xcpt ) {
+        gui_logger->error("The start System could not be loaded again: {} {}", xcpt.title, xcpt.mess);
+    }
+}
+
+// Loads the start System. A stepwise run skips it in the calculation thread, because it updates the window
+void TProcess::refreshState( bool threadFinished )
 {
     // Get startup syseq record for fitting
     rt[RT_SYSEQ]->MakeKey( RT_PROCES, pep->stkey, RT_PROCES, 0, RT_PROCES,1,
              RT_PROCES, 2,  RT_PROCES, 3, RT_PROCES, 4, RT_PROCES, 5,
                             RT_PROCES, 6, RT_PROCES, 7, K_END );
     auto nRec = rt[RT_SYSEQ]->Find(pep->stkey);
-    if( nRec >= 0 && pep->Istat < P_MT_MODE )
+    if( nRec >= 0 && ( threadFinished || pep->Istat < P_MT_MODE ) )
         dynamic_cast<TProfil*>(aMod[RT_PARAM].get())->loadSystat( pep->stkey );   // read parent SysEq record and unpack data
 
 }
