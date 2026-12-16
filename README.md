@@ -56,7 +56,7 @@ cd path/to/GEMSGUI
 CONDA_CHANNEL_PRIORITY=strict conda-devenv --file environment.devenv.yml
 ```
 
-`CONDA_CHANNEL_PRIORITY=strict` makes conda take each package from the first channel that has it; on Windows run `set CONDA_CHANNEL_PRIORITY=strict` first. `conda config --show channels` lists the channels of your own configuration: if conda adds them to the environment, remove them there.
+`CONDA_CHANNEL_PRIORITY=strict` makes conda take each package from the first channel that has it; in the Windows command prompt, run `set CONDA_CHANNEL_PRIORITY=strict` and then `conda-devenv --file environment.devenv.yml`. `conda config --show channels` lists the channels of your own configuration: if conda adds them to the environment, remove them there.
 
 If `conda-devenv` is not found on the path, run it as a Python module from the base environment: `conda run -n base python -m conda_devenv`. To create the environment with `mamba` instead of `conda`, add `--env-manager mamba` (or set `CONDA_DEVENV_ENV_MANAGER=mamba`) and install the tool with `mamba install conda-devenv`.
 
