@@ -8,10 +8,10 @@ def load(p):
         d[(r['project'], r['kind'], r['key'].strip(), r['mode'])] = r
     return d
 A, B = load(sys.argv[1]), load(sys.argv[2])
-for extra, tgt in ((sys.argv[3:4], A), (sys.argv[4:5], B)):   # retests replace TIMEOUT rows
+for extra, tgt in ((sys.argv[3:4], A), (sys.argv[4:5], B)):   # a retest replaces every row that was not OK
     if extra:
         for k, r in load(extra[0]).items():
-            if k in tgt and tgt[k]['status'] in ('TIMEOUT', 'SKIPPED'):
+            if k in tgt and tgt[k]['status'] != 'OK':
                 tgt[k] = r
 good = lambda r: r['status'] == 'OK'
 cnt = Counter(); lists = defaultdict(list)
@@ -22,6 +22,9 @@ for k in sorted(set(A) | set(B)):
     sa, sb = a['status'], b['status']
     if k[1] == '-':
         cls = 'LISTFAIL same' if sa == sb else 'LISTFAIL differs'
+    elif 'SKIPPED' in (sa, sb):   # at least one build did not run the record
+        cls = 'not tested (rc8 %s, baseline %s)' % (sa, sb)
+        if sa != sb: lists['untested'].append((k, sa, sb))
     elif good(a) and good(b):
         try:
             ga, gb = float(a['G']), float(b['G'])
@@ -35,7 +38,7 @@ for k in sorted(set(A) | set(B)):
     elif good(a) and not good(b):
         cls = 'fixed by rc8 (baseline %s)' % sb; lists['fixed'].append((k, b['status'], b['note']))
     else:
-        cls = 'both fail/skipped (rc8 %s, baseline %s)' % (sa, sb)
+        cls = 'both fail (rc8 %s, baseline %s)' % (sa, sb)
     cnt[cls] += 1
 for c, n in sorted(cnt.items()): print(f'{n:7d}  {c}')
 import json

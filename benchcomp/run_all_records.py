@@ -5,7 +5,9 @@ Writes <outdir>/results.tsv (one row per record x mode) and <outdir>/logs/<proje
 import os, re, subprocess, sys, shutil, tempfile, time, csv
 from concurrent.futures import ThreadPoolExecutor
 
-RUN, OUT, MODES, WORKERS = sys.argv[1], sys.argv[2], sys.argv[3].split(','), int(sys.argv[4])
+RUN, OUT, MODES, WORKERS = shutil.which(sys.argv[1]), sys.argv[2], sys.argv[3].split(','), int(sys.argv[4])
+if RUN is None: sys.exit('cannot run ' + sys.argv[1])
+RUN = os.path.abspath(RUN)   # the records run in other directories
 OUT = os.path.abspath(OUT); PROJECTS = [os.path.abspath(p) for p in sys.argv[5:]]
 RES = os.path.dirname(os.path.realpath(RUN))
 T_SYSEQ, T_PROC = 40, 300

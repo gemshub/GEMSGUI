@@ -22,6 +22,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
 #include <fstream>
 #include <stdexcept>
 #include <iomanip>
@@ -54,6 +55,24 @@
 #include "v_object.h"
 
 extern std::vector<std::string> thf_exported_keys;   // v_thermofun.cpp
+
+// the list file of a GEMS3K export and the files named in it
+static std::vector<std::string> exportFiles(const std::string& list)
+{
+    std::vector<std::string> files{ list };
+    const std::filesystem::path dir = std::filesystem::path(list).parent_path();
+    std::ifstream f(list);
+    std::stringstream text;
+    text << f.rdbuf();
+    const std::string s = text.str();
+    for (size_t a = s.find('"'); a != std::string::npos; a = s.find('"', a + 1)) {
+        const size_t b = s.find('"', a + 1);
+        if (b == std::string::npos) break;
+        files.push_back((dir / s.substr(a + 1, b - a - 1)).string());
+        a = b;
+    }
+    return files;
+}
 
 // prints the key of the current System record and the non-zero amounts of its recipe (compositions xa_, species DC xd_)
 static void printRecipe(const char* when)
@@ -366,6 +385,7 @@ int main(int argc, char* argv[])
             if (c == std::string::npos) throw std::runtime_error("PROCESS_RUN_STEP_EXPORT must be <step>:<path>-dat.lst");
             exportStep = std::stol(v.substr(0, c));
             exportPath = v.substr(c + 1);
+            if (exportStep < 0) throw std::runtime_error("PROCESS_RUN_STEP_EXPORT: the step number starts at 0");
         }
         if (const char* sf = std::getenv("PROCESS_RUN_STEPS")) {
             steps.open(sf);
@@ -376,7 +396,8 @@ int main(int argc, char* argv[])
         struct LastStep { long n = -1; double T = 0., G = 0.; long MK = 0; std::string phases; } last;
         long fia = 0, ipm = 0;   // iterations of the last calculation
         bool exported = false;
-        if (exportStep >= 0) std::remove(exportPath.c_str());   // an older export must not look like the result of this run
+        if (exportStep >= 0)   // an older export must not look like the result of this run
+            for (const auto& name : exportFiles(exportPath)) std::filesystem::remove(name);
         {
             TProfil::afterCalcEqstat = [&fia, &ipm](long int numFIA, long int numIPM) { fia = numFIA; ipm = numIPM; };
             TProcess::afterStep = [&steps, &last, &fia, &ipm, &exported, exportStep, exportPath](long int n) {
@@ -400,7 +421,12 @@ int main(int argc, char* argv[])
                     na->MakeNodeStructuresOne(nullptr, true, Tai, Pai);
                     ProcessProgressFunction msg = [](const std::string&, long) { return false; };
                     na->genGEMS3KInputFiles(exportPath, msg, 1, GEMS3KGenerator::default_type_f, false, false, false, false);
-                    exported = std::ifstream(exportPath).good();
+                    const auto files = exportFiles(exportPath);
+                    exported = files.size() > 3;   // the list, DCH, IPM and at least one DBR file
+                    for (const auto& name : files) {
+                        std::error_code ec;
+                        if (!std::filesystem::is_regular_file(name, ec) || std::filesystem::file_size(name, ec) == 0) exported = false;
+                    }
                 }
                 if (!steps.is_open()) return;
                 if (n == 0) {
@@ -450,7 +476,8 @@ int main(int argc, char* argv[])
             for (long j = 0; j < ny; ++j) f << aObj[o_pcy0]->Get(i, j) << (j + 1 < ny ? '\t' : '\n');
         }
         std::cout << "rows " << nr << " x " << nx << " y " << ny << "\n";
-        std::cout << std::setprecision(10) << "last step: T " << last.T << " C, G " << last.G << ", status MK " << last.MK
+        if (last.n < 0) std::cout << "no completed steps\n";
+        else std::cout << std::setprecision(10) << "last step: T " << last.T << " C, G " << last.G << ", status MK " << last.MK
                   << " (step " << last.n << ")\n" << last.phases;
         pVisor->CanClose();
     }

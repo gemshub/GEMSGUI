@@ -70,11 +70,11 @@ Use 8 to 10 workers per set and **do not run two sets at once** (see timeouts be
 
 `python3 benchcomp/compare_mode_runs.py <new/results.tsv> <baseline/results.tsv> [<new retest.tsv> <baseline retest.tsv>]` prints counts per class:
 both OK with the same G, both OK with G differing above 1e-6 relative, **REGRESSION** (baseline OK, new not), fixed (new OK, baseline not),
-both failing. Details go to `compare.json`. Retest files replace TIMEOUT and SKIPPED rows.
+both failing, not tested (SKIPPED in one build: retest it). Details go to `compare.json`. A retest row replaces a row of the first pass that was not OK.
 
 ### Retest every timeout alone
 
-The first pass runs the machine at full load, so a 40 s timeout is not a result. Write the TIMEOUT records and the one-sided FAILs to a tsv and run
+The first pass runs the machine at full load, so a 40 s timeout is not a result. Write the TIMEOUT records, the records that only one build skipped and the one-sided FAILs to a tsv and run
 them again on both builds with `RUN_ALL_ONLY=... RUN_ALL_MAX_TIMEOUTS=100000 RUN_ALL_T=150,900` and 6 or 7 workers. In 2026-11-20 this turned the
 timeouts into 120 timeouts in both builds, 7 only in the baseline, and 4 only in the new build.
 

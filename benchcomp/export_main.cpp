@@ -126,12 +126,16 @@ int main(int argc, char *argv[])
                     }
                     auto pairs_section = system_conf.section("TPpairs");
                     if( pairs_section ) {
-                        for(const auto& t: pairs_section->section("T")->to_vector())
-                            system_settings.pairT.push_back(t.get_as<double>());
-                        for(const auto& p: pairs_section->section("P")->to_vector())
-                            system_settings.pairP.push_back(p.get_as<double>());
+                        auto t_section = pairs_section->section("T");
+                        auto p_section = pairs_section->section("P");
+                        if( t_section && p_section ) {
+                            for(const auto& t: t_section->to_vector())
+                                system_settings.pairT.push_back(t.get_as<double>());
+                            for(const auto& p: p_section->to_vector())
+                                system_settings.pairP.push_back(p.get_as<double>());
+                        }
                         if( system_settings.pairT.empty() || system_settings.pairT.size() != system_settings.pairP.size() ) {
-                            std::cout << "TPpairs: T and P must have the same number of values" << std::endl;
+                            std::cout << "TPpairs: T and P are both needed, with the same number of values" << std::endl;
                             pVisor->CanClose();   // close the modules, or the exit frees memory twice
                             return 1;
                         }
