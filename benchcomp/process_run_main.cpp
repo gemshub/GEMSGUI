@@ -15,6 +15,9 @@
 // PROCESS_RUN_EXPORT=<path>-dat.lst exports the system as GEMS3K files after it.
 // PROCESS_RUN_STEPS=<file> writes one line per Process step: step, T, P, G, MK, PZ, iterations, bulk composition, phase amounts.
 // PROCESS_RUN_STEP_EXPORT=<step>:<path>-dat.lst exports the system of that Process step as GEMS3K files.
+// PROCESS_RUN_SAMPLING=<file> replaces the data sampling script of the Process by the text of the file, for this run only.
+// PROCESS_RUN_RECIPE=1 prints the current System key and its recipe before and after the Process, also after an error.
+// PROCESS_RUN_MODULE=dump loads one SysEq record (key in place of the process key) and writes its data objects to <out.tsv>.
 // PROCESS_RUN_MODULE=list writes the keys of the SysEq (S) and Process (P) records of the project to <out.tsv>.
 #include <cmath>
 #include <cstdlib>
@@ -50,6 +53,40 @@
 #include "v_object.h"
 
 extern std::vector<std::string> thf_exported_keys;   // v_thermofun.cpp
+
+// prints the key of the current System record and the non-zero amounts of its recipe (compositions xa_, species DC xd_)
+static void printRecipe(const char* when)
+{
+    std::cout << "recipe " << when << ": " << rt[RT_SYSEQ]->PackKey() << std::setprecision(10);
+    for (const char* label : { "xa_", "xd_", "gEx_" }) {
+        const int o = aObj.Find(label);
+        if (o < 0 || !aObj[o]->GetPtr()) continue;
+        for (int i = 0; i < aObj[o]->GetN(); ++i)
+            if (const double v = aObj[o]->GetEmpty(i, 0); v != 0. && v != DOUBLE_EMPTY) std::cout << " " << label << "[" << i << "]=" << v;
+    }
+    std::cout << std::endl;
+}
+
+// writes the values of the System definition objects (label, row, column, value), one per line
+static void dumpObjects(const std::string& name)
+{
+    std::ofstream f(name);
+    if (!f) throw std::runtime_error("cannot write " + name);
+    for (int o = o_ssphst; o < o_ssphst + 71; ++o)
+        if (aObj[o]->GetPtr())
+            for (int i = 0; i < aObj[o]->GetN(); ++i)
+                for (int j = 0; j < aObj[o]->GetM(); ++j)
+                    f << o - o_ssphst << '\t' << aObj[o]->GetKeywd() << '\t' << i << '\t' << j << '\t' << aObj[o]->GetString(i, j) << '\n';
+    for (int o = o_muphc; o <= o_musm3; ++o)
+        if (aObj[o]->GetPtr())
+            for (int i = 0; i < aObj[o]->GetN(); ++i)
+                f << "mu" << "\t" << aObj[o]->GetKeywd() << "\t" << i << "\t0\t" << aObj[o]->GetString(i, 0) << "\n";
+    for (int o = o_syphst; o <= o_syvuns; ++o)
+        if (aObj[o]->GetPtr())
+            for (int i = 0; i < aObj[o]->GetN(); ++i)
+                for (int j = 0; j < aObj[o]->GetM(); ++j)
+                    f << "sy" << '\t' << aObj[o]->GetKeywd() << '\t' << i << '\t' << j << '\t' << aObj[o]->GetString(i, j) << '\n';
+}
 
 int main(int argc, char* argv[])
 {
@@ -210,6 +247,12 @@ int main(int argc, char* argv[])
             pVisor->CanClose();
             return 0;
         }
+        if (const char* mod = std::getenv("PROCESS_RUN_MODULE"); mod && std::string(mod) == "dump") {
+            TProfil::pm->loadSystat(key.c_str());
+            dumpObjects(out);
+            pVisor->CanClose();
+            return 0;
+        }
         if (const char* mod = std::getenv("PROCESS_RUN_MODULE"); mod && std::string(mod) == "list") {
             // writes the keys of the SysEq ("S") and Process ("P") records of the project to <out.tsv>, one per line
             std::ofstream f(out);
@@ -354,7 +397,22 @@ int main(int argc, char* argv[])
                 steps << '\n';
             };
         }
-        TProcess::pm->RecCalc(key.c_str());
+        if (const char* sf = std::getenv("PROCESS_RUN_SAMPLING")) {
+            std::ifstream f(sf);
+            if (!f) throw std::runtime_error(std::string("cannot read ") + sf);
+            std::stringstream text;
+            text << f.rdbuf();
+            aObj[o_pcexpr]->SetString(text.str().c_str(), 0, 0);
+            TProcess::pm->pep->gr_expr = static_cast<char*>(aObj[o_pcexpr]->GetPtr());
+        }
+        const bool recipe = std::getenv("PROCESS_RUN_RECIPE") != nullptr;
+        if (recipe) printRecipe("before");
+        try { TProcess::pm->RecCalc(key.c_str()); }
+        catch (...) {
+            if (recipe) printRecipe("after the error");
+            throw;
+        }
+        if (recipe) printRecipe("after");
         TProfil::afterCalcEqstat = nullptr;
 
         // the process result table: one row per step, x0 = abscissa columns, y0 = sampled values

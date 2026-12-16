@@ -199,6 +199,7 @@ protected:
     void set_type_flags( char type);
 
     void refreshState();
+    void reloadStartSystem();
 
     /// Start System record of a run with kinetics. The steps overwrite it; it is put back after the run,
     /// so that each run starts from the same state.

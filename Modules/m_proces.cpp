@@ -1497,8 +1497,7 @@ void TProcess::internalCalc()
         refreshState();
     }
     catch(TError& xcpt) {
-        try { restoreStartSysEq(); }
-        catch(TError&) { }   // keep the error of the run
+        reloadStartSystem();   // before calcFinished, which the window of a stepwise run waits for
         calcFinished = true;
 
         if( pep->Istat < P_MT_MODE ) {
@@ -1515,13 +1514,11 @@ void TProcess::internalCalc()
     }
     // a cancelled run also puts the start System record back
     catch( TMulti::UserCancelException& ) {
-        try { restoreStartSysEq(); }
-        catch( TError& ) { }
+        reloadStartSystem();
         throw;
     }
     catch( TProcess::UserCancelException& ) {
-        try { restoreStartSysEq(); }
-        catch( TError& ) { }
+        reloadStartSystem();
         throw;
     }
 
@@ -1555,6 +1552,18 @@ void TProcess::restoreStartSysEq()
     }
     // cleared only after success, so that the retry after an error can still restore the record
     startSysEqKey.clear();
+}
+
+// Puts the start System back after a failed or cancelled run: its record, and the recipe in memory, which the
+// process script has changed. Does not throw, so that the caller can pass on the error of the run
+void TProcess::reloadStartSystem()
+{
+    try { restoreStartSysEq(); }
+    catch( TError& ) { }
+    try { refreshState(); }
+    catch( TError& xcpt ) {
+        gui_logger->error("The start System could not be loaded again: {} {}", xcpt.title, xcpt.mess);
+    }
 }
 
 void TProcess::refreshState()
