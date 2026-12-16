@@ -44,7 +44,7 @@ Always `env -u CONDA_PREFIX`.
 
 - **Library path.** For the build under test: `LD_LIBRARY_PATH=<conda>/lib:P/lib`. For the **baseline: `<conda>/lib` only**. A directory with the other
   `libGEMS3K.so` on `LD_LIBRARY_PATH` overrides the binary's rpath and the wrong library loads without any message.
-- **Project key** is `name:comment:` from `projec.<name>.ndx`. In that file **field 1 is 10 characters wide, field 2 is 32**, e.g. `Kinetics  Mineral-Aq-Reactions`,
+- **Project key** is `name:comment:` from `projec.<name>.ndx`. In that file **field 1 is 10 characters wide, field 2 is 38**, e.g. `Kinetics  Mineral-Aq-Reactions`,
   `ClaySorIllClay_sorption_illite`, `AluSiOMSA MUSICAluminaSilica`. Reading field 1 as 8 characters loses every project whose name is longer
   (70 projects in the first pass of 2026-11-20).
 - **Record keys** come from `PROCESS_RUN_MODULE=list`, are fixed width and are passed exactly as printed (trailing blanks included). Do not split them by whitespace

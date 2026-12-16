@@ -29,8 +29,9 @@ def project_keys(pdir):
     i = b.find(name[:8].ljust(8).encode(), 30)
     if i < 0:
         return []
+    # key fields: name 10, comment 38 characters (MAXMUNAME, MAXMUGROUP)
     f1 = b[i:i + 10].decode(errors='replace').strip()
-    f2 = bytes(c if 32 <= c < 127 else 0x20 for c in b[i + 10:i + 42]).decode().strip()
+    f2 = bytes(c if 32 <= c < 127 else 0x20 for c in b[i + 10:i + 48]).decode().strip()
     return [f1 + ':' + f2 + ':']
 
 
