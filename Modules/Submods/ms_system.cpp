@@ -1277,7 +1277,7 @@ void TSyst::setSizes()
     if( sy.PbAC != S_OFF && mup->La > 0 )
         for( i=0; i<mup->La; i++)
         {
-            if( sy.Acl[i] != S_OFF && (  fabs(sy.XeA[i])  > aPa->pa.p.DB ))
+            if( fabs(sy.XeA[i])  > aPa->pa.p.DB ) // also if switched off: the recipe keeps the amount
                 sy.La++;
         }
     // PHASE
@@ -1364,7 +1364,7 @@ void TSyst::packData()
     // COMPOS
     if( sy.PbAC != S_OFF && mup->La > 0 )
         for( i=0, i1=0; i<mup->La; i++) // llc no zero in XeA
-            if( sy.Acl[i] != S_OFF && (fabs(sy.XeA[i])>aPa->pa.p.DB ))
+            if( fabs(sy.XeA[i]) > aPa->pa.p.DB )
             {
                 ErrorIf( i1>= sy.La, GetName(), "sy.La Invalid count" );
                 STat->ssp->llc[i1] = i;
@@ -1558,7 +1558,7 @@ void TSyst::packData( TCIntArray PHon, TCIntArray PHoff,
     // COMPOS
     if( sy.PbAC != S_OFF && mup->La > 0 )
         for( i=0, i1=0; i<mup->La; i++) // llc no zero in XeA
-            if( sy.Acl[i] != S_OFF && (fabs(sy.XeA[i])>aPa->pa.p.DB ))
+            if( fabs(sy.XeA[i]) > aPa->pa.p.DB )
             {
                 ErrorIf( i1>= sy.La, GetName(), "sy.La Invalid count" );
                 STat->ssp->llc[i1] = i;
