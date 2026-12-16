@@ -469,7 +469,7 @@ void TSyst::warnComposNotAdded( int j )
         return;
     std::string name = char_array_to_string( mup->SA[j], MAXCMPNAME );
     strip( name );
-    if( !reported.insert( name + "|" + missing ).second )
+    if( !reported.insert( std::string( mup->SA[j], BC_RKLEN ) + "|" + missing ).second )
         return;
     gui_logger->warn( "Composition {} ({} {}) is not added to the bulk composition: "
                       "its elements {} are switched off or not in the system.",
