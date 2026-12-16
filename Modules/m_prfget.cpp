@@ -480,6 +480,8 @@ AGAIN:
 // (for Process, GTdemo, UnSpace ... calculations)
 void TProfil::loadSystat( const char *key )
 {
+    ++systemLoads;
+    syst->resetNotAdded();
     MULTI *pmp = multi_internal->GetPM();
     //char pkey[81];
     TSysEq* STat = dynamic_cast<TSysEq *>(aMod[RT_SYSEQ].get());
@@ -529,6 +531,8 @@ void TProfil::loadSystat( const char *key )
 // rebuild loading before Systat
 void TProfil::deriveSystat()
 {
+    ++systemLoads;
+    syst->resetNotAdded();
      MULTI *pmp = multi_internal->GetPM();
      TSysEq::pm->setCalcFlag( false );
 
@@ -566,6 +570,8 @@ void TProfil::deriveSystat()
 //  build new Systat record
 void TProfil::newSystat( int mode )
 {
+    ++systemLoads;
+    syst->resetNotAdded();
     TSysEq::pm->setCalcFlag( false ); // => pmp->pESU = 0;
 
     std::string key_str = rt[RT_SYSEQ]->PackKey();

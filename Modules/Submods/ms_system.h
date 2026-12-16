@@ -20,6 +20,8 @@
 #ifndef _ms_system_h_
 #define _ms_system_h_
 
+#include <mutex>
+#include <set>
 #include "m_phase.h"
 
 typedef struct
@@ -185,6 +187,9 @@ class TSyst :
     //RMULTS* mup;
     SYSTEM sy;
     std::string titler;
+    mutable std::mutex notAddedMutex;      // the calculation thread writes the two members below, the window reads them
+    std::string notAddedText;              // compositions left out in the last calculation of the bulk composition
+    std::set<std::string> notAddedLogged;  // the ones already written to the log for the loaded System
 
 protected:
     void phase_data_load();
@@ -215,6 +220,11 @@ protected:
     void syPh_pr_tab( const char *key  );
 
 public:
+    /// Text about the compositions of the recipe that are not in the bulk composition; empty if there are none
+    std::string notAddedWarning() const;
+    /// Another System is loaded: its left-out compositions are written to the log again
+    void resetNotAdded();
+
     static TSyst* sm;
 
     void CellChanged( bool val = true ) override;

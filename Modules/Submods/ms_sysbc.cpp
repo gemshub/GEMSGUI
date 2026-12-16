@@ -443,10 +443,9 @@ void TSyst::make_syst()
 
 // Warns when a composition of the recipe is not added to the bulk composition, because it has an element
 // that is switched off or not in the system. A composition switched off by the user gives no warning.
-// Each composition is reported once for the same missing elements.
+// The window shows it in the status bar; the log gets it once for a loaded System, not for each step of a process.
 void TSyst::warnComposNotAdded( int j )
 {
-    static std::set<std::string> reported;
     TCompos* aCMP = dynamic_cast<TCompos *>( aMod[RT_COMPOS].get() );
     RMULTS* mup = TRMults::sm->GetMU();
     time_t crt;
@@ -467,13 +466,36 @@ void TSyst::warnComposNotAdded( int j )
     }
     if( missing.empty() )
         return;
-    std::string name = char_array_to_string( mup->SA[j], MAXCMPNAME );
-    strip( name );
-    if( !reported.insert( std::string( mup->SA[j], BC_RKLEN ) + "|" + missing ).second )
-        return;
-    gui_logger->warn( "Composition {} ({} {}) is not added to the bulk composition: "
+    // the full key: compositions with the same name can differ in the other fields
+    std::string name;
+    const char* field = mup->SA[j];
+    for( int len : { int(MAXCMPNAME), int(MAXSYMB), int(MAXCMPGROUP) } )
+    {
+        std::string part = char_array_to_string( field, len );
+        strip( part );
+        name += part + ":";
+        field += len;
+    }
+    const std::string text = fmt::format( "Composition {} ({} {}) is not added to the bulk composition: "
                       "its elements {} are switched off or not in the system.",
                       name, sy.XeA[j], sy.XAun[j], missing );
+    std::lock_guard<std::mutex> lock( notAddedMutex );
+    notAddedText += ( notAddedText.empty() ? "" : " " ) + text;
+    if( notAddedLogged.insert( name + "|" + missing ).second )
+        gui_logger->warn( "{}", text );
+}
+
+std::string TSyst::notAddedWarning() const
+{
+    std::lock_guard<std::mutex> lock( notAddedMutex );
+    return notAddedText;
+}
+
+void TSyst::resetNotAdded()
+{
+    std::lock_guard<std::mutex> lock( notAddedMutex );
+    notAddedText.clear();
+    notAddedLogged.clear();
 }
 
 // calck  bulk chemical composition of the system
@@ -493,6 +515,10 @@ void TSyst::systbc_calc( int mode )
     TCompos* aCMP= dynamic_cast<TCompos *>( aMod[RT_COMPOS].get());
     RMULTS* mup = TRMults::sm->GetMU();
 
+    {
+        std::lock_guard<std::mutex> lock( notAddedMutex );
+        notAddedText.clear();
+    }
     if( !mode )
       for( i=0; i<mup->N; i++ )
       {

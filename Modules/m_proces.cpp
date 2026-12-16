@@ -1325,6 +1325,7 @@ pep->ccTime = 0.0;
        TProcess::pm->userCancel = false;
         try
         {
+           loadsAtThreadStart = TProfil::pm->systemLoads;
            pVisor->ProcessProgress(window(), RT_PROCES );
          }
          catch( TError& xcpt )
@@ -1571,6 +1572,8 @@ void TProcess::reloadStartSystem()
 
 void TProcess::reloadAfterThread()
 {
+    if( TProfil::pm->systemLoads != loadsAtThreadStart )
+        return;
     try { refreshState( true ); }
     catch( TError& xcpt ) {
         gui_logger->error("The start System could not be loaded again: {} {}", xcpt.title, xcpt.mess);
