@@ -7,8 +7,9 @@ GEM-Selektor v.3 - the interactive package for thermodynamic modelling of aquati
 
     **How to run GEM-Selektor**
     
-    * Unpack the zip on the Linux machine itself with `unzip linux-GEMS3.x.y.zip` (or `7z x`). The package holds symbolic links
-      (for example `Gems3-app/lib/libQt6PrintSupport.so.6`). If the zip is unpacked on Windows or in a shared folder, the links
+    * Change to a folder on a local Linux disk (for example your home folder) and unpack the zip there with
+      `unzip linux-GEMS3.x.y.zip` (or `7z x`). The package holds symbolic links (for example
+      `Gems3-app/lib/libQt6PrintSupport.so.6`). If the zip is unpacked on Windows, or into a shared folder of a virtual machine, the links
       become short text files and the program stops with `error while loading shared libraries: ... file too short`.
 
     * To run GEM-Selektor application (Linux x86_64), open a terminal and execute the following:
@@ -22,11 +23,8 @@ GEM-Selektor v.3 - the interactive package for thermodynamic modelling of aquati
     * For more details about command line parameters, see into `rungems3.sh`. Edit the file `rungems3.sh` (with any simple text editor) in order to ensure that GEMS3 command line parameters point to correct locations of the program resources and of modeling projects.
 
     !!! warning "Error starting GEMS"
-        If the program fails to start, ensure Qt5 is installed:
-        
-        ```sh
-        sudo apt-get install qt5-default qttools5-dev libqt5svg5 libqt5help5
-        ```
+        The package holds its own Qt6 libraries; no Qt installation is needed. If the program stops with `file too short`, unpack
+        the original zip again into a new folder on a local Linux disk (see above).
         
         The software may not run on some Linux distributions due to library incompatibilities. If you have issues with starting GEMS due to segmentation fault, conflicting Linux system libraries, unsupported distro, etc. it is recommended that you build GEM-Selektor from its source code as [documented :octicons-arrow-right-24: here.](https://github.com/gemshub/GEMSGUI?tab=readme-ov-file#building-using-conda)
 

@@ -1991,7 +1991,7 @@ The full list, with the settings that have no effect, is in the GEMS3K
         <tr>
           <td style="vertical-align: top;"><tt>pa_NoWaterLogO2</tt></td>
           <td style="vertical-align: top;">-20 (on)</td>
-          <td style="vertical-align: top;">For a system without an aqueous phase, where O2 is a gas species and no other species fixes the redox level. The solver fixes the O2 fugacity at 10^value bar. A GEMS3K IPM calculation of such a system uses the Optima path. 0 = off.</td>
+          <td style="vertical-align: top;">For a system without an aqueous phase, where O2 is a gas species and no other species fixes the redox level. The solver fixes the O2 fugacity at 10^value bar. A GEMS3K IPM calculation of such a system uses the Optima path, if GEMS3K is built with Optima (USE_OPTIMA_SOLVER). 0 = off.</td>
         </tr>
         <tr>
           <td style="vertical-align: top;"><tt>pa_IpmNoProgressNoSS</tt></td>
@@ -2096,7 +2096,7 @@ The full list, with the settings that have no effect, is in the GEMS3K
         <tr>
           <td style="vertical-align: top;"><tt>pa_HopLegCap</tt></td>
           <td style="vertical-align: top;">1500 (on)</td>
-          <td style="vertical-align: top;">HOP and SHP without a pH or Eh target. The Optima part stops after this number of steps. If its point passed the acceptance test and has a lower G, HOP keeps it. If not, the GEMS3K IPM result is reported as OK. The same applies when the Optima part stops without a result or ends at a higher G. 0 = off.</td>
+          <td style="vertical-align: top;">HOP and SHP without a pH or Eh target. The Optima part stops after this number of steps. If its point passed the acceptance test and has a lower G, HOP keeps it. If not, the GEMS3K IPM result is kept. It is reported as OK if the GEMS3K IPM calculation ended without a problem; otherwise the status is BAD. The same applies when the Optima part stops without a result or ends at a higher G. 0 = off.</td>
         </tr>
         <tr>
           <td style="vertical-align: top;"><tt>pa_HopAcceptRepair</tt></td>
