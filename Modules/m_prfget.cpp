@@ -480,8 +480,6 @@ AGAIN:
 // (for Process, GTdemo, UnSpace ... calculations)
 void TProfil::loadSystat( const char *key )
 {
-    ++systemLoads;
-    syst->resetNotAdded();
     MULTI *pmp = multi_internal->GetPM();
     //char pkey[81];
     TSysEq* STat = dynamic_cast<TSysEq *>(aMod[RT_SYSEQ].get());
@@ -501,10 +499,12 @@ void TProfil::loadSystat( const char *key )
     STat->keyTest( str.c_str() );
 
     // get record
+    ++systemLoads;
     STat->RecInput( str.c_str() );
 
 
     // unpack to SYSTEM structure
+    syst->resetNotAdded();
     syst->loadData( false );  // set def and unpack syseq to system
 
     // Test MULTY for change (if new System cfg or T, P - new)
@@ -531,17 +531,17 @@ void TProfil::loadSystat( const char *key )
 // rebuild loading before Systat
 void TProfil::deriveSystat()
 {
-    ++systemLoads;
-    syst->resetNotAdded();
      MULTI *pmp = multi_internal->GetPM();
      TSysEq::pm->setCalcFlag( false );
 
     std::string keyp = rt[RT_SYSEQ]->UnpackKey();
     if( keyp.find_first_of( "*?") != std::string::npos )
         Error("SyStat", "Undefined current record!");
+    ++systemLoads;
     int ret = TSysEq::pm->RecBuild( keyp.c_str(), VF_REMAKE );
 
     // unpack to SYSTEM structure
+    syst->resetNotAdded();
     syst->loadData( false, ret );  // set def and unpack syseq to system
 
     // Test MULTY for change (if new System cfg or T, P - new)
@@ -570,8 +570,6 @@ void TProfil::deriveSystat()
 //  build new Systat record
 void TProfil::newSystat( int mode )
 {
-    ++systemLoads;
-    syst->resetNotAdded();
     TSysEq::pm->setCalcFlag( false ); // => pmp->pESU = 0;
 
     std::string key_str = rt[RT_SYSEQ]->PackKey();
@@ -595,7 +593,9 @@ AGAIN:
         //Error("SyStat", "This record already exists!");
     }
 
+    ++systemLoads;
     int ret = TSysEq::pm->RecBuild( str.c_str(), mode );
+    syst->resetNotAdded();
     syst->loadData( true, ret ); // set def and unpack syseq to system
     // Test MULTY for change (if new System cfg or T, P - new)
     std::string keyp = rt[RT_SYSEQ]->UnpackKey();

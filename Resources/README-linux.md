@@ -7,8 +7,8 @@ GEM-Selektor v.3 - the interactive package for thermodynamic modelling of aquati
 
     **How to run GEM-Selektor**
     
-    * Change to a folder on a local Linux disk (for example your home folder) and unpack the zip there with
-      `unzip linux-GEMS3.x.y.zip` (or `7z x linux-GEMS3.x.y.zip`). The package holds symbolic links (for example
+    * Change to a folder on a local Linux disk (for example your home folder) and unpack the zip there, giving the path of
+      the zip: `unzip ~/Downloads/linux-GEMS3.x.y.zip` (or `7z x ~/Downloads/linux-GEMS3.x.y.zip`). The package holds symbolic links (for example
       `Gems3-app/lib/libQt6PrintSupport.so.6`). If the zip is unpacked on Windows, or into a shared folder of a virtual machine, the links
       become short text files and the program stops with `error while loading shared libraries: ... file too short`.
 
