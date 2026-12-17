@@ -774,7 +774,8 @@ void TProfil::systbcInput( QWidget* par, const char * p_key )
                    o_syxea, 5, o_syxaun, o_syacl,  0., QUAN_GRAM) );
         for( j=0; j<mup->La; j++ )
         {
-            if( syp->Acl[j] == S_OFF || approximatelyZero(syp->XeA[j]) || IsDoubleEmpty( syp->XeA[j] ))
+            // a composition with a switched-off element is listed too, else OK would delete its amount
+            if( approximatelyZero(syp->XeA[j]) || IsDoubleEmpty( syp->XeA[j] ))
                 continue;
             tbData.push_back(  tableSetupData( wnData.size()-1, o_syxea,
                   aObj[o_syxea]->GetKeywd(), j, "",  syp->XeA[j], syp->XAun[j] ));

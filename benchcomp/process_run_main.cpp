@@ -13,9 +13,16 @@
 // GEMS values (G0, H0, S0, Cp0, V0) of every DComp and ReacDC record. PROCESS_RUN_TP="T;P,T;P" lists the points in
 // deg C and bar (default 25;1,50;1,100;1,200;200,25;1000). The key argument is not used.
 // PROCESS_RUN_EXPORT=<path>-dat.lst exports the system as GEMS3K files after it.
+// PROCESS_RUN_STEPS=<file> writes one line per completed Process step (from 0, without the start calculation and titration trials): step, T, P, G, MK, PZ, iterations, bulk composition, phase amounts.
+// PROCESS_RUN_STEP_EXPORT=<step>:<path>-dat.lst exports the system of that Process step as GEMS3K files.
+// PROCESS_RUN_SAMPLING=<file> replaces the data sampling script of the Process by the text of the file, for this run only.
+// PROCESS_RUN_RECIPE=1 prints the current System key and its recipe before and after the Process, also after an error.
+// PROCESS_RUN_MODULE=dump loads one SysEq record (key in place of the process key) and writes its data objects to <out.tsv>.
 // PROCESS_RUN_MODULE=list writes the keys of the SysEq (S) and Process (P) records of the project to <out.tsv>.
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
+#include <filesystem>
 #include <fstream>
 #include <stdexcept>
 #include <iomanip>
@@ -48,6 +55,60 @@
 #include "v_object.h"
 
 extern std::vector<std::string> thf_exported_keys;   // v_thermofun.cpp
+
+// the list file of a GEMS3K export and the files named in it
+static std::vector<std::string> exportFiles(const std::string& list)
+{
+    std::vector<std::string> files{ list };
+    const std::filesystem::path dir = std::filesystem::path(list).parent_path();
+    std::ifstream f(list);
+    std::stringstream text;
+    text << f.rdbuf();
+    const std::string s = text.str();
+    for (size_t a = s.find('"'); a != std::string::npos; a = s.find('"', a + 1)) {
+        const size_t b = s.find('"', a + 1);
+        if (b == std::string::npos) break;
+        files.push_back((dir / s.substr(a + 1, b - a - 1)).string());
+        a = b;
+    }
+    return files;
+}
+
+// prints the key of the current System record and the non-zero amounts of its recipe (compositions xa_, species DC xd_)
+static void printRecipe(const char* when)
+{
+    std::cout << "recipe " << when << ": " << rt[RT_SYSEQ]->PackKey() << std::setprecision(10);
+    for (const char* label : { "xa_", "xd_", "gEx_" }) {
+        const int o = aObj.Find(label);
+        if (o < 0 || !aObj[o]->GetPtr()) continue;
+        for (int i = 0; i < aObj[o]->GetN(); ++i)
+            if (const double v = aObj[o]->GetEmpty(i, 0); v != 0. && v != DOUBLE_EMPTY) std::cout << " " << label << "[" << i << "]=" << v;
+    }
+    std::cout << std::endl;
+}
+
+// writes the values of the System definition objects (label, row, column, value), one per line
+static void dumpObjects(const std::string& name)
+{
+    std::ofstream f(name);
+    if (!f) throw std::runtime_error("cannot write " + name);
+    for (int o = o_ssphst; o < o_ssphst + 71; ++o)
+        if (aObj[o]->GetPtr())
+            for (int i = 0; i < aObj[o]->GetN(); ++i)
+                for (int j = 0; j < aObj[o]->GetM(); ++j)
+                    f << o - o_ssphst << '\t' << aObj[o]->GetKeywd() << '\t' << i << '\t' << j << '\t' << aObj[o]->GetString(i, j) << '\n';
+    for (int o = o_muphc; o <= o_musm3; ++o)
+        if (aObj[o]->GetPtr())
+            for (int i = 0; i < aObj[o]->GetN(); ++i)
+                f << "mu" << "\t" << aObj[o]->GetKeywd() << "\t" << i << "\t0\t" << aObj[o]->GetString(i, 0) << "\n";
+    for (int o = o_syphst; o <= o_syvuns; ++o)
+        if (aObj[o]->GetPtr())
+            for (int i = 0; i < aObj[o]->GetN(); ++i)
+                for (int j = 0; j < aObj[o]->GetM(); ++j)
+                    f << "sy" << '\t' << aObj[o]->GetKeywd() << '\t' << i << '\t' << j << '\t' << aObj[o]->GetString(i, j) << '\n';
+    f.close();
+    if (!f) throw std::runtime_error("cannot write all data to " + name);
+}
 
 int main(int argc, char* argv[])
 {
@@ -208,6 +269,12 @@ int main(int argc, char* argv[])
             pVisor->CanClose();
             return 0;
         }
+        if (const char* mod = std::getenv("PROCESS_RUN_MODULE"); mod && std::string(mod) == "dump") {
+            TProfil::pm->loadSystat(key.c_str());
+            dumpObjects(out);
+            pVisor->CanClose();
+            return 0;
+        }
         if (const char* mod = std::getenv("PROCESS_RUN_MODULE"); mod && std::string(mod) == "list") {
             // writes the keys of the SysEq ("S") and Process ("P") records of the project to <out.tsv>, one per line
             std::ofstream f(out);
@@ -308,7 +375,96 @@ int main(int argc, char* argv[])
                 for (long j = 0; j < ny; ++j) f << aObj[o_pcy0]->Get(i, j) << (j + 1 < ny ? '\t' : '\n');
             }
         }
-        TProcess::pm->RecCalc(key.c_str());
+        // PROCESS_RUN_STEPS=<file>: one line per step of the process
+        std::ofstream steps;
+        long exportStep = -1;
+        std::string exportPath;
+        if (const char* se = std::getenv("PROCESS_RUN_STEP_EXPORT")) {
+            const std::string v(se);
+            const auto c = v.find(':');
+            if (c == std::string::npos) throw std::runtime_error("PROCESS_RUN_STEP_EXPORT must be <step>:<path>-dat.lst");
+            exportStep = std::stol(v.substr(0, c));
+            exportPath = v.substr(c + 1);
+            if (exportStep < 0) throw std::runtime_error("PROCESS_RUN_STEP_EXPORT: the step number starts at 0");
+        }
+        if (const char* sf = std::getenv("PROCESS_RUN_STEPS")) {
+            steps.open(sf);
+            if (!steps) throw std::runtime_error(std::string("cannot write ") + sf);
+            steps << std::setprecision(12);
+        }
+        // the last calculated step; after the run the GUI reloads the start System record, whose stored G is not a result of this run
+        struct LastStep { long n = -1; double T = 0., G = 0.; long MK = 0; std::string phases; } last;
+        long fia = 0, ipm = 0;   // iterations of the last calculation
+        bool exported = false;
+        if (exportStep >= 0)   // an older export must not look like the result of this run
+            for (const auto& name : exportFiles(exportPath)) std::filesystem::remove(name);
+        {
+            TProfil::afterCalcEqstat = [&fia, &ipm](long int numFIA, long int numIPM) { fia = numFIA; ipm = numIPM; };
+            TProcess::afterStep = [&steps, &last, &fia, &ipm, &exported, exportStep, exportPath](long int n) {
+                const MULTI* m = TMulti::sm->GetPM();
+                last.n = n; last.T = m->TCc; last.G = m->FX; last.MK = m->MK;
+                // the phases with an amount, and the species of multicomponent phases
+                std::ostringstream ph;
+                ph << std::setprecision(10);
+                for (long k = 0, j0 = 0; k < m->FI; j0 += m->L1[k], ++k) {
+                    if (m->XF[k] <= 0.) continue;
+                    ph << "  " << std::string(m->SF[k], MAXPHNAME + MAXSYMB) << " XF " << m->XF[k] << "\n";
+                    if (m->L1[k] > 1 && k > 0)
+                        for (long j = j0; j < j0 + m->L1[k]; ++j)
+                            ph << "     " << std::string(m->SM[j], MAXDCNAME) << " X " << m->X[j] << " Wx " << m->Wx[j] << "\n";
+                }
+                last.phases = ph.str();
+                if (n == exportStep) {   // as the export after a SysEq calculation above
+                    double Tai[4] = { m->TCc, m->TCc, 0., 0.1 }, Pai[4] = { m->Pc, m->Pc, 0., 0.1 };
+                    auto na = TNodeArrayGUI::create(1, TMulti::sm);
+                    na->setExportNode();
+                    na->MakeNodeStructuresOne(nullptr, true, Tai, Pai);
+                    ProcessProgressFunction msg = [](const std::string&, long) { return false; };
+                    na->genGEMS3KInputFiles(exportPath, msg, 1, GEMS3KGenerator::default_type_f, false, false, false, false);
+                    const auto files = exportFiles(exportPath);
+                    exported = files.size() > 3;   // the list, DCH, IPM and at least one DBR file
+                    for (const auto& name : files) {
+                        std::error_code ec;
+                        if (!std::filesystem::is_regular_file(name, ec) || std::filesystem::file_size(name, ec) == 0) exported = false;
+                    }
+                }
+                if (!steps.is_open()) return;
+                if (n == 0) {
+                    steps << "step\tT\tP\tG\tMK\tPZ\tFIA\tIPM";
+                    for (long i = 0; i < m->N; ++i) steps << "\tB:" << std::string(m->SB[i], MAXICNAME);
+                    for (long k = 0; k < m->FI; ++k) steps << "\tXF:" << std::string(m->SF[k] + MAXSYMB, MAXPHNAME);
+                    steps << "\n";
+                }
+                steps << n << '\t' << m->TCc << '\t' << m->Pc << '\t' << m->FX << '\t' << m->MK << '\t' << m->PZ << '\t' << fia << '\t' << ipm;
+                for (long i = 0; i < m->N; ++i) steps << '\t' << m->B[i];
+                for (long k = 0; k < m->FI; ++k) steps << '\t' << m->XF[k];
+                steps << '\n';
+            };
+        }
+        if (const char* sf = std::getenv("PROCESS_RUN_SAMPLING")) {
+            std::ifstream f(sf);
+            if (!f) throw std::runtime_error(std::string("cannot read ") + sf);
+            std::stringstream text;
+            text << f.rdbuf();
+            aObj[o_pcexpr]->SetString(text.str().c_str(), 0, 0);
+            TProcess::pm->pep->gr_expr = static_cast<char*>(aObj[o_pcexpr]->GetPtr());
+        }
+        const bool recipe = std::getenv("PROCESS_RUN_RECIPE") != nullptr;
+        if (recipe) printRecipe("before");
+        try { TProcess::pm->RecCalc(key.c_str()); }
+        catch (...) {
+            if (recipe) printRecipe("after the error");
+            throw;
+        }
+        if (recipe) printRecipe("after");
+        TProfil::afterCalcEqstat = nullptr;
+        TProcess::afterStep = nullptr;
+        if (exportStep >= 0 && !exported)
+            throw std::runtime_error("step " + std::to_string(exportStep) + " was not exported; the last completed step is " + std::to_string(last.n));
+        if (steps.is_open()) {
+            steps.close();
+            if (!steps) throw std::runtime_error("cannot write all steps to the PROCESS_RUN_STEPS file");
+        }
 
         // the process result table: one row per step, x0 = abscissa columns, y0 = sampled values
         const long nr = aObj[o_pcx0]->GetN(), nx = aObj[o_pcx0]->GetM(), ny = aObj[o_pcy0]->GetM();
@@ -320,16 +476,9 @@ int main(int argc, char* argv[])
             for (long j = 0; j < ny; ++j) f << aObj[o_pcy0]->Get(i, j) << (j + 1 < ny ? '\t' : '\n');
         }
         std::cout << "rows " << nr << " x " << nx << " y " << ny << "\n";
-        // final state of the last step: phases with an amount, and the species of multicomponent phases
-        const MULTI* pm = TMulti::sm->GetPM();
-        std::cout << std::setprecision(10) << "last step: T " << pm->TCc << " C, G " << pm->FX << ", status MK " << pm->MK << "\n";
-        for (long k = 0, j0 = 0; k < pm->FI; j0 += pm->L1[k], ++k) {
-            if (pm->XF[k] <= 0.) continue;
-            std::cout << "  " << std::string(pm->SF[k], MAXPHNAME + MAXSYMB) << " XF " << pm->XF[k] << "\n";
-            if (pm->L1[k] > 1 && k > 0)
-                for (long j = j0; j < j0 + pm->L1[k]; ++j)
-                    std::cout << "     " << std::string(pm->SM[j], MAXDCNAME) << " X " << pm->X[j] << " Wx " << pm->Wx[j] << "\n";
-        }
+        if (last.n < 0) std::cout << "no completed steps\n";
+        else std::cout << std::setprecision(10) << "last step: T " << last.T << " C, G " << last.G << ", status MK " << last.MK
+                  << " (step " << last.n << ")\n" << last.phases;
         pVisor->CanClose();
     }
     catch (TError& e) {

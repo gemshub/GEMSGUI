@@ -49,12 +49,16 @@ Before building `GEMSGUI`, make sure you have the `conda-devenv` tool installed.
 conda install conda-devenv
 ```
 
-We will use this tool now to create the `GEMSGUI` conda environment which contains all the dependencies for building `GEMSGUI` code. In the terminal, do:
+We will use this tool now to create the `GEMSGUI` conda environment from the file `environment.devenv.yml`, which lists all the dependencies for building `GEMSGUI` code (packages from the conda-forge channel). The command is `conda-devenv` (with a hyphen; `conda devenv` is not a conda subcommand). In the terminal, do:
 
 ```sh
 cd path/to/GEMSGUI
-conda devenv
+CONDA_CHANNEL_PRIORITY=strict conda-devenv --file environment.devenv.yml
 ```
+
+`CONDA_CHANNEL_PRIORITY=strict` makes conda take each package from the first channel that has it; in the Windows command prompt, run `set CONDA_CHANNEL_PRIORITY=strict` and then `conda-devenv --file environment.devenv.yml`. `conda config --show channels` lists the channels of your own configuration: if conda adds them to the environment, remove them there.
+
+If `conda-devenv` is not found on the path, run it as a Python module from the base environment: `conda run -n base python -m conda_devenv`. To create the environment with `mamba` instead of `conda`, add `--env-manager mamba` (or set `CONDA_DEVENV_ENV_MANAGER=mamba`) and install the tool with `mamba install conda-devenv`.
 
 Once this step is successfully completed, you can activate the `GEMSGUI` conda environment as follows:
 
@@ -81,11 +85,11 @@ Now you can run the [GEMSGUI](#how-to-run-gem-selektor) application
 
 The Optima solver (calculation modes AOP, SOP, HOP, SHP) needs GEMS3K built with Optima (`USE_OPTIMA_SOLVER`).
 
-* **CMake / conda (default build):** GEMSGUI itself has no Optima setting: it links the GEMS3K that `find_package(GEMS3K)` finds, and that GEMS3K must have been built with `-DUSE_OPTIMA_SOLVER=ON`. It also needs the **gemshub Optima** (`github.com/gemshub/optima`, branch `optima_develop`), which differs from the Optima package on conda and is not interchangeable with it; GEMS3K only does `find_dependency(Optima)`, so any Optima in the prefix would be accepted silently. Do not install the conda `optima` package in this environment. The conda-forge package `gems3k` 5.3.2 or later has the gemshub Optima built in. Install it into the environment before the `cmake` commands above:
+* **CMake / conda (default build):** GEMSGUI itself has no Optima setting: it links the GEMS3K that `find_package(GEMS3K)` finds, and that GEMS3K must have been built with `-DUSE_OPTIMA_SOLVER=ON`. It also needs the **gemshub Optima** (`github.com/gemshub/optima`, branch `optima_develop`), which differs from the Optima package on conda and is not interchangeable with it; GEMS3K only does `find_dependency(Optima)`, so any Optima in the prefix would be accepted silently. Do not install the conda `optima` package in this environment. The conda-forge package `gems3k` 5.4.0 or later has the gemshub Optima built in. Install it into the environment before the `cmake` commands above:
 
 ```sh
 conda activate GEMSGUI
-conda install -c conda-forge "gems3k>=5.3.2"
+conda install -c conda-forge "gems3k>=5.4.0"
 ```
 
   The file `environment.devenv.yml` already asks for this version.

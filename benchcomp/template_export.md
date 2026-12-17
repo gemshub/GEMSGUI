@@ -106,4 +106,6 @@ Commentas for template_export.json
 3. If not defined, *"calc_mode"*, *"io_mode"*, or *"brief_mode"* flags use top-level or default values.
 
 4. If not defined, *"Tai"* and *"Pai"* use T and P from the current system.
+5. *"TPpairs"* (optional), for example `"TPpairs" : { "T" : [25, 20], "P" : [1, 1] }` (C, bar): the files get these T,P pairs without interpolation
+   (`mLook` 1, needed by GEMSFITS to set G0 values). *"T"* and *"P"* must have the same number of values; *"Tai"* and *"Pai"* are then not used.
 

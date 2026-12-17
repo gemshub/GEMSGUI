@@ -499,10 +499,12 @@ void TProfil::loadSystat( const char *key )
     STat->keyTest( str.c_str() );
 
     // get record
+    ++systemLoads;
     STat->RecInput( str.c_str() );
 
 
     // unpack to SYSTEM structure
+    syst->resetNotAdded();
     syst->loadData( false );  // set def and unpack syseq to system
 
     // Test MULTY for change (if new System cfg or T, P - new)
@@ -535,9 +537,11 @@ void TProfil::deriveSystat()
     std::string keyp = rt[RT_SYSEQ]->UnpackKey();
     if( keyp.find_first_of( "*?") != std::string::npos )
         Error("SyStat", "Undefined current record!");
+    ++systemLoads;
     int ret = TSysEq::pm->RecBuild( keyp.c_str(), VF_REMAKE );
 
     // unpack to SYSTEM structure
+    syst->resetNotAdded();
     syst->loadData( false, ret );  // set def and unpack syseq to system
 
     // Test MULTY for change (if new System cfg or T, P - new)
@@ -589,7 +593,9 @@ AGAIN:
         //Error("SyStat", "This record already exists!");
     }
 
+    ++systemLoads;
     int ret = TSysEq::pm->RecBuild( str.c_str(), mode );
+    syst->resetNotAdded();
     syst->loadData( true, ret ); // set def and unpack syseq to system
     // Test MULTY for change (if new System cfg or T, P - new)
     std::string keyp = rt[RT_SYSEQ]->UnpackKey();
@@ -656,6 +662,8 @@ void TProfil::CalcBcc()
 //             kdTime: current time step (can be changed in TKinMet class)
 // Returns: elapsed calculation time in seconds
 //
+std::function<void( long int, long int )> TProfil::afterCalcEqstat;
+
 double TProfil::CalcEqstat( double &kdTime, const long kTimeStep, const double kTime )
 {
     TSysEq* STat = dynamic_cast<TSysEq *>(aMod[RT_SYSEQ].get());
@@ -696,6 +704,8 @@ double TProfil::CalcEqstat( double &kdTime, const long kTimeStep, const double k
 
    // run GEM calculation
    ComputeEquilibriumState( /*NumPrecLoops,*/ NumIterFIA, NumIterIPM );
+   if( afterCalcEqstat )
+       afterCalcEqstat( NumIterFIA, NumIterIPM );
 
 // new - possibly returns a new time step suggestion
    if( noZero(kdTime) )

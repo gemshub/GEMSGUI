@@ -18,6 +18,7 @@
 //-------------------------------------------------------------------
 //
 
+#include <set>
 #include "m_compos.h"
 #include "m_syseq.h"
 #include "s_formula.h"
@@ -440,6 +441,63 @@ void TSyst::make_syst()
             Psw[i] = S_ON;
 }
 
+// Warns when a composition of the recipe is not added to the bulk composition, because it has an element
+// that is switched off or not in the system. A composition switched off by the user gives no warning.
+// The window shows it in the status bar; the log gets it once for a loaded System, not for each step of a process.
+void TSyst::warnComposNotAdded( int j )
+{
+    TCompos* aCMP = dynamic_cast<TCompos *>( aMod[RT_COMPOS].get() );
+    RMULTS* mup = TRMults::sm->GetMU();
+    time_t crt;
+    aCMP->ods_link(0);
+    aCMP->TryRecInp( mup->SA[j], crt, 0 );
+    std::string missing;
+    for( int ii=0; ii<aCMP->bcp->N; ii++ )
+    {
+        bool on = false;
+        for( int i=0; i<mup->N && !on; i++ )
+            on = sy.Icl[i] != S_OFF && !memcmp( mup->SB[i], aCMP->bcp->SB[ii], MAXICNAME+MAXSYMB );
+        if( !on )
+        {
+            std::string ic = char_array_to_string( aCMP->bcp->SB[ii], MAXICNAME );
+            strip( ic );
+            missing += ( missing.empty() ? "" : ", " ) + ic;
+        }
+    }
+    if( missing.empty() )
+        return;
+    // the full key: compositions with the same name can differ in the other fields
+    std::string name;
+    const char* field = mup->SA[j];
+    for( int len : { int(MAXCMPNAME), int(MAXSYMB), int(MAXCMPGROUP) } )
+    {
+        std::string part = char_array_to_string( field, len );
+        strip( part );
+        name += part + ":";
+        field += len;
+    }
+    const std::string text = fmt::format( "Composition {} ({} {}) is not added to the bulk composition: "
+                      "its elements {} are switched off or not in the system.",
+                      name, sy.XeA[j], sy.XAun[j], missing );
+    std::lock_guard<std::mutex> lock( notAddedMutex );
+    notAddedText += ( notAddedText.empty() ? "" : " " ) + text;
+    if( notAddedLogged.insert( name + "|" + missing ).second )
+        gui_logger->warn( "{}", text );
+}
+
+std::string TSyst::notAddedWarning() const
+{
+    std::lock_guard<std::mutex> lock( notAddedMutex );
+    return notAddedText;
+}
+
+void TSyst::resetNotAdded()
+{
+    std::lock_guard<std::mutex> lock( notAddedMutex );
+    notAddedText.clear();
+    notAddedLogged.clear();
+}
+
 // calck  bulk chemical composition of the system
 // mode == 0 - set zero to B, mode != 0 add data to B
 void TSyst::systbc_calc( int mode )
@@ -457,6 +515,10 @@ void TSyst::systbc_calc( int mode )
     TCompos* aCMP= dynamic_cast<TCompos *>( aMod[RT_COMPOS].get());
     RMULTS* mup = TRMults::sm->GetMU();
 
+    {
+        std::lock_guard<std::mutex> lock( notAddedMutex );
+        notAddedText.clear();
+    }
     if( !mode )
       for( i=0; i<mup->N; i++ )
       {
@@ -536,8 +598,13 @@ void TSyst::systbc_calc( int mode )
         aCMP->ods_link(0);
         for( j=0; j<mup->La; j++ )
         {
-            if( sy.Acl[j] == S_OFF || approximatelyZero(sy.XeA[j]) || IsDoubleEmpty( sy.XeA[j] ))
+            if( approximatelyZero(sy.XeA[j]) || IsDoubleEmpty( sy.XeA[j] ))
                 continue;
+            if( sy.Acl[j] == S_OFF )
+            {
+                warnComposNotAdded( j );
+                continue;
+            }
             //Xincr = 0.;
             ACmw = 0.;
             memset( A, 0, sizeof(double)*mup->N );

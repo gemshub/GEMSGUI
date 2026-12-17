@@ -31,6 +31,7 @@
 
 double ff_proc( double x, double );
 TProcess* TProcess::pm;
+std::function<void( long int )> TProcess::afterStep;
 
 TProcess::TProcess( uint nrt ):
         TCModule( nrt )
@@ -1324,6 +1325,7 @@ pep->ccTime = 0.0;
        TProcess::pm->userCancel = false;
         try
         {
+           loadsAtThreadStart = TProfil::pm->systemLoads;
            pVisor->ProcessProgress(window(), RT_PROCES );
          }
          catch( TError& xcpt )
@@ -1474,6 +1476,8 @@ void TProcess::internalCalc()
             }
 
             if(!(pep->PsPro != S_OFF && pep->NP == 1 )) {
+                if( afterStep )
+                    afterStep( pep->Nst );
                 pep->Nst++;
             }
 
@@ -1497,8 +1501,7 @@ void TProcess::internalCalc()
         refreshState();
     }
     catch(TError& xcpt) {
-        try { restoreStartSysEq(); }
-        catch(TError&) { }   // keep the error of the run
+        reloadStartSystem();   // before calcFinished, which the window of a stepwise run waits for
         calcFinished = true;
 
         if( pep->Istat < P_MT_MODE ) {
@@ -1515,13 +1518,11 @@ void TProcess::internalCalc()
     }
     // a cancelled run also puts the start System record back
     catch( TMulti::UserCancelException& ) {
-        try { restoreStartSysEq(); }
-        catch( TError& ) { }
+        reloadStartSystem();
         throw;
     }
     catch( TProcess::UserCancelException& ) {
-        try { restoreStartSysEq(); }
-        catch( TError& ) { }
+        reloadStartSystem();
         throw;
     }
 
@@ -1557,14 +1558,37 @@ void TProcess::restoreStartSysEq()
     startSysEqKey.clear();
 }
 
-void TProcess::refreshState()
+// Puts the start System back after a failed or cancelled run: its record, and the recipe in memory, which the
+// process script has changed. Does not throw, so that the caller can pass on the error of the run
+void TProcess::reloadStartSystem()
+{
+    try { restoreStartSysEq(); }
+    catch( TError& ) { }
+    try { refreshState(); }
+    catch( TError& xcpt ) {
+        gui_logger->error("The start System could not be loaded again: {} {}", xcpt.title, xcpt.mess);
+    }
+}
+
+void TProcess::reloadAfterThread()
+{
+    if( TProfil::pm->systemLoads != loadsAtThreadStart )
+        return;
+    try { refreshState( true ); }
+    catch( TError& xcpt ) {
+        gui_logger->error("The start System could not be loaded again: {} {}", xcpt.title, xcpt.mess);
+    }
+}
+
+// Loads the start System. A stepwise run skips it in the calculation thread, because it updates the window
+void TProcess::refreshState( bool threadFinished )
 {
     // Get startup syseq record for fitting
     rt[RT_SYSEQ]->MakeKey( RT_PROCES, pep->stkey, RT_PROCES, 0, RT_PROCES,1,
              RT_PROCES, 2,  RT_PROCES, 3, RT_PROCES, 4, RT_PROCES, 5,
                             RT_PROCES, 6, RT_PROCES, 7, K_END );
     auto nRec = rt[RT_SYSEQ]->Find(pep->stkey);
-    if( nRec >= 0 && pep->Istat < P_MT_MODE )
+    if( nRec >= 0 && ( threadFinished || pep->Istat < P_MT_MODE ) )
         dynamic_cast<TProfil*>(aMod[RT_PARAM].get())->loadSystat( pep->stkey );   // read parent SysEq record and unpack data
 
 }

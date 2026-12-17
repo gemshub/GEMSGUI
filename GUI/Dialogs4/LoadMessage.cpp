@@ -173,6 +173,11 @@ ProcessProgressDialog::ProcessProgressDialog( QWidget* parent, int anRT ):
         break;
     }
 
+    if( nRT == RT_PROCES )
+        connect( calcThread, &QThread::finished, this, [this]() {
+            if( !pDia || pDia == this )   // not when the next run has started
+                TProcess::pm->reloadAfterThread();
+        } );
     connect( calcThread, SIGNAL(finished()), this, SLOT(close()) );
     calcThread->start();
 }

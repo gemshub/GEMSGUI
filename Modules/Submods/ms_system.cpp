@@ -1269,7 +1269,7 @@ void TSyst::setSizes()
         if( sy.PbIC != S_OFF )
             if( fabs(sy.BI[i])  > aPa->pa.p.DB )
                 sy.Na++;
-        if( sy.Icl[i] == S_ON )
+        if( sy.Icl[i] != S_OFF ) // also S_REM: an element without amount that stays in the calculation
             sy.N++;
     }
     // COMPOS
@@ -1277,7 +1277,7 @@ void TSyst::setSizes()
     if( sy.PbAC != S_OFF && mup->La > 0 )
         for( i=0; i<mup->La; i++)
         {
-            if( sy.Acl[i] != S_OFF && (  fabs(sy.XeA[i])  > aPa->pa.p.DB ))
+            if( fabs(sy.XeA[i])  > aPa->pa.p.DB ) // also if switched off: the recipe keeps the amount
                 sy.La++;
         }
     // PHASE
@@ -1351,7 +1351,7 @@ void TSyst::packData()
                 STat->ssp->BIun[i1] = sy.BIun[i];
                 STat->ssp->BI[i1++]   = sy.BI[i];
             }
-        if( sy.Icl[i] == S_ON )  // nnf IC ON in system
+        if( sy.Icl[i] != S_OFF )  // nnf IC ON in system
         {
             ErrorIf( i2>= sy.N, GetName(), "sy.N Invalid count" );
             STat->ssp->nnf[i2] = i;
@@ -1364,7 +1364,7 @@ void TSyst::packData()
     // COMPOS
     if( sy.PbAC != S_OFF && mup->La > 0 )
         for( i=0, i1=0; i<mup->La; i++) // llc no zero in XeA
-            if( sy.Acl[i] != S_OFF && (fabs(sy.XeA[i])>aPa->pa.p.DB ))
+            if( fabs(sy.XeA[i]) > aPa->pa.p.DB )
             {
                 ErrorIf( i1>= sy.La, GetName(), "sy.La Invalid count" );
                 STat->ssp->llc[i1] = i;
@@ -1545,7 +1545,7 @@ void TSyst::packData( TCIntArray PHon, TCIntArray PHoff,
                 STat->ssp->BIun[i1] = sy.BIun[i];
                 STat->ssp->BI[i1++]   = sy.BI[i];
             }
-        if( sy.Icl[i] == S_ON )  // nnf IC ON in system
+        if( sy.Icl[i] != S_OFF )  // nnf IC ON in system
         {
             ErrorIf( i2>= sy.N, GetName(), "sy.N Invalid count" );
             STat->ssp->nnf[i2] = i;
@@ -1558,7 +1558,7 @@ void TSyst::packData( TCIntArray PHon, TCIntArray PHoff,
     // COMPOS
     if( sy.PbAC != S_OFF && mup->La > 0 )
         for( i=0, i1=0; i<mup->La; i++) // llc no zero in XeA
-            if( sy.Acl[i] != S_OFF && (fabs(sy.XeA[i])>aPa->pa.p.DB ))
+            if( fabs(sy.XeA[i]) > aPa->pa.p.DB )
             {
                 ErrorIf( i1>= sy.La, GetName(), "sy.La Invalid count" );
                 STat->ssp->llc[i1] = i;

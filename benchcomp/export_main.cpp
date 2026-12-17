@@ -23,6 +23,10 @@ struct ExportTask {
     /// Setup for exporting P look-up arrays
     std::vector<double> Pai;
 
+    /// T (C) and P (bar) pairs: when set, the files get these pairs and no interpolation (mLook = 1)
+    std::vector<double> pairT;
+    std::vector<double> pairP;
+
     /// Number of allocated nodes
     long int nIV = 1;
 
@@ -120,6 +124,22 @@ int main(int argc, char *argv[])
                             system_settings.Pai.push_back(pai_conf.get_as<double>());
                         }
                     }
+                    auto pairs_section = system_conf.section("TPpairs");
+                    if( pairs_section ) {
+                        auto t_section = pairs_section->section("T");
+                        auto p_section = pairs_section->section("P");
+                        if( t_section && p_section ) {
+                            for(const auto& t: t_section->to_vector())
+                                system_settings.pairT.push_back(t.get_as<double>());
+                            for(const auto& p: p_section->to_vector())
+                                system_settings.pairP.push_back(p.get_as<double>());
+                        }
+                        if( system_settings.pairT.empty() || system_settings.pairT.size() != system_settings.pairP.size() ) {
+                            std::cout << "TPpairs: T and P are both needed, with the same number of values" << std::endl;
+                            pVisor->CanClose();   // close the modules, or the exit frees memory twice
+                            return 1;
+                        }
+                    }
                     // export system
                     System2GEMS3K(system_settings.system_record, export_dir, system_settings);
                 }
@@ -194,7 +214,15 @@ void CurrentSystem2GEMS3K(const std::string& filepath, const ExportTask& setting
 
     auto na = TNodeArrayGUI::create(1, TMulti::sm);
     // realloc and setup data for dataCH and DataBr structures
-    na->MakeNodeStructuresOne(nullptr, true, Tai, Pai);
+    if( !settings.pairT.empty() ) {
+        // T,P pairs without interpolation (mLook = 1), as needed by GEMSFITS
+        auto T = settings.pairT;
+        auto P = settings.pairP;
+        long int n = static_cast<long int>(T.size());
+        na->MakeNodeStructuresOne(nullptr, true, true, T.data(), P.data(), n, n, 1., 0.5);
+    }
+    else
+        na->MakeNodeStructuresOne(nullptr, true, Tai, Pai);
 
     ProcessProgressFunction messageF = [filepath](const std::string&, long){
         gui_logger->info("GEM3k output: {} ", filepath);

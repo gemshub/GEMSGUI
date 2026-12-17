@@ -53,7 +53,7 @@ TCModule::TCModule(size_t nrt):
     nQ(1),
     Filter(ALLKEY),
     start_title(" "),
-    db( nrt>MD_RMULTS? nullptr: rt[nrt].get())
+    db( nrt>=MD_RMULTS? nullptr: rt[nrt].get())
 {}
 
 TCModule::~TCModule()

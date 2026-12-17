@@ -24,6 +24,7 @@
 #include "NewSystemDialog.h"
 #include "GemsMainWindow.h"
 #include "m_syseq.h"
+#include "ms_system.h"
 
 NewSystemDialog* NewSystemDialog::pDia = nullptr;
 
@@ -232,7 +233,11 @@ void NewSystemDialog::defineResultList()
 void NewSystemDialog::updateWarning()
 {
     // shown at the right of the status bar of the main window
-    pVisorImp->SetWarning( QString::fromStdString( TProfil::pm->targetsIgnoredReason( false ) ) );
+    std::string text = TProfil::pm->targetsIgnoredReason( false );
+    const std::string notAdded = TSyst::sm->notAddedWarning();
+    if( !notAdded.empty() )
+        text = text.empty() ? notAdded : notAdded + " " + text;
+    pVisorImp->SetWarning( QString::fromStdString( text ) );
 }
 
 void NewSystemDialog::Update()
