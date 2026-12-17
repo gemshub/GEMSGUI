@@ -152,17 +152,20 @@ jobs:
           name: gems3k-${{ steps.strings.outputs.deploy-name }}${{ steps.branch.outputs.suffix }}
           path: ${{ github.workspace }}/export-${{ steps.strings.outputs.deploy-name }}
 
-      - name: Upload release asset
+      # a release asset must be a file, not a directory
+      - name: Create zip archive of the export
+        if: github.event_name == 'release' && github.event.action == 'published'
+        run: |
+          cd ${{ github.workspace }}/export-${{ steps.strings.outputs.deploy-name }}
+          zip -y -r ${{ github.workspace }}/gems3k-${{ steps.strings.outputs.deploy-name }}.zip .
+
+      - name: Upload export release asset
         if: github.event_name == 'release' && github.event.action == 'published'
         uses: actions/upload-release-asset@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           upload_url: ${{ github.event.release.upload_url }}
-          asset_path: ${{ github.workspace }}/export-${{ steps.strings.outputs.deploy-name }}
-          asset_name: gems3k-${{ steps.strings.outputs.deploy-name }}
+          asset_path: ${{ github.workspace }}/gems3k-${{ steps.strings.outputs.deploy-name }}.zip
+          asset_name: gems3k-${{ steps.strings.outputs.deploy-name }}.zip
           asset_content_type: application/zip
-
-
-
-
