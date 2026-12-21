@@ -2198,6 +2198,66 @@ The full list, with the settings that have no effect, is in the GEMS3K
           <td style="vertical-align: top;">50</td>
           <td style="vertical-align: top;">Optima, cold start. The system has no aqueous phase and two non-ideal solid solutions with the same end-members. The first solve stops at this step for the test of <tt>pa_OptimaStallReseed</tt>. 0 = off. Use it only with <tt>pa_OptimaStallReseed</tt> on.</td>
         </tr>
+        <tr>
+          <td style="vertical-align: top;"><tt>pa_PhaseSmoothingMin</tt></td>
+          <td style="vertical-align: top;">1e-7</td>
+          <td style="vertical-align: top;">The GEMS3K IPM solver smooths a change of a chemical potential term only when the change is at least this value. This limit is for the solid and melt solutions. A solid solution can swing between iterations by small changes. A smaller limit smooths these changes too.</td>
+        </tr>
+        <tr>
+          <td style="vertical-align: top;"><tt>pa_AqSmoothingMin</tt></td>
+          <td style="vertical-align: top;">1e-5</td>
+          <td style="vertical-align: top;">The same limit for the aqueous, sorption and polyelectrolyte phases.</td>
+        </tr>
+        <tr>
+          <td style="vertical-align: top;"><tt>pa_PhaseSmoothingNear</tt></td>
+          <td style="vertical-align: top;">1e-4</td>
+          <td style="vertical-align: top;"><tt>pa_PhaseSmoothingMin</tt> acts only when the convergence criterion is below this value. Before that, the solver uses the limit of <tt>pa_AqSmoothingMin</tt>. 0 = <tt>pa_PhaseSmoothingMin</tt> acts always.</td>
+        </tr>
+        <tr>
+          <td style="vertical-align: top;"><tt>pa_PhaseSmoothingFlips</tt></td>
+          <td style="vertical-align: top;">3</td>
+          <td style="vertical-align: top;"><tt>pa_PhaseSmoothingMin</tt> acts on a species only after the change of its term changed sign this number of times in a row. A change in one direction is not smoothed. 0 = no such condition.</td>
+        </tr>
+        <tr>
+          <td style="vertical-align: top;"><tt>pa_IpmColdAbsent</tt></td>
+          <td style="vertical-align: top;">1 (on)</td>
+          <td style="vertical-align: top;">After a cold GEMS3K IPM calculation (AIA) that ends OK, the solver checks each absent solid solution with its exact stability index. If a phase should form, Optima tries the answer once with that phase. The solver keeps the result with the lower G. This check uses the step of <tt>pa_OptimaTpdReseed</tt>. It does not depend on the values of <tt>pa_OptimaTpdReseed</tt> and <tt>pa_IpmWarmAbsent</tt>. 0 = off.</td>
+        </tr>
+        <tr>
+          <td style="vertical-align: top;"><tt>pa_OptimaTailRepair</tt></td>
+          <td style="vertical-align: top;">1 (on)</td>
+          <td style="vertical-align: top;">Optima modes. After the solver stops a slow end of the iterations, it can correct the mass balance of an answer that it accepts. With 1, this correction stays possible also in the solves that follow. 0 = only in the same solve.</td>
+        </tr>
+        <tr>
+          <td style="vertical-align: top;"><tt>pa_OptimaWarmFloorPin</tt></td>
+          <td style="vertical-align: top;">10 (on)</td>
+          <td style="vertical-align: top;">Optima, warm start. A species that fell since the last warm call starts exactly at the floor when its last amount was at most this many times its floor amount. A species with more keeps its last amount. 0 = off.</td>
+        </tr>
+        <tr>
+          <td style="vertical-align: top;"><tt>pa_OptimaWarmFloorPinSteady</tt></td>
+          <td style="vertical-align: top;">3 (on)</td>
+          <td style="vertical-align: top;">Optima, warm start after an earlier warm call. A species that did not fall since then starts at the floor only when its last amount was at most this many times its floor amount. A steady trace species keeps its amount better than one that is moved to the floor. A first warm call, and a falling species, use <tt>pa_OptimaWarmFloorPin</tt>. A value equal to <tt>pa_OptimaWarmFloorPin</tt> treats all species the same.</td>
+        </tr>
+        <tr>
+          <td style="vertical-align: top;"><tt>pa_OptimaLSWarm</tt></td>
+          <td style="vertical-align: top;">1 (on)</td>
+          <td style="vertical-align: top;">Optima, plain warm call (SOP). 1 = the line search (<tt>pa_OptimaLineSearch</tt>) also runs on these calls. 0 = it does not: this saves evaluations when each call changes little, as in transport steps, but gives wrong answers when a call changes much, as in a phase-diagram sweep. Cold calls, trial calls and the Optima legs that start from the GEMS3K IPM solver keep the line search.</td>
+        </tr>
+        <tr>
+          <td style="vertical-align: top;"><tt>pa_OptimaKeepMassCheck</tt></td>
+          <td style="vertical-align: top;">1 (on)</td>
+          <td style="vertical-align: top;">An Optima answer replaces the earlier answer only if it keeps the mass balance. This applies to the finish of the GEMS3K IPM solver, the Optima leg of HOP and SHP, and the trial of an absent solid solution. The check uses the largest element error, divided by the tolerance of that element. An answer fails when this value is above 1 and above the value of the earlier answer. The earlier answer is then kept. 0 = off: a lower G is enough.</td>
+        </tr>
+        <tr>
+          <td style="vertical-align: top;"><tt>pa_OptimaRescaleRepair</tt></td>
+          <td style="vertical-align: top;">1 (on)</td>
+          <td style="vertical-align: top;">Optima, return to external units (<tt>pa_DG</tt>). When this step alone puts an element just outside its balance tolerance, by rounding, the amounts are projected back onto the element totals. 0 = off.</td>
+        </tr>
+        <tr>
+          <td style="vertical-align: top;"><tt>pa_OptimaReuse</tt></td>
+          <td style="vertical-align: top;">1 (on)</td>
+          <td style="vertical-align: top;">Optima. A second update at the same amounts keeps the results of the first update. The answer is the same bit by bit. 0 = off.</td>
+        </tr>
       </tbody>
     </table>
 
