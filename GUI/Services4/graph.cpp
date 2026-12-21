@@ -211,7 +211,7 @@ double TPlot::getValue(int row, int col) const
     }
 
 #ifndef OVERFLOW_EXCEPT
-    if( IsDoubleEmpty( value ) && row > 0  )
+    if( IsDoubleEmpty( value ) )
         return std::numeric_limits<double>::lowest();
     else
 #endif
