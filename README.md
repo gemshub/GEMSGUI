@@ -89,7 +89,7 @@ The Optima solver (calculation modes AOP, SOP, HOP, SHP) needs GEMS3K built with
 
 ```sh
 conda activate GEMSGUI
-conda install -c conda-forge "gems3k>=5.4.0"
+conda install -c conda-forge "gems3k>=5.4.3"
 ```
 
   The file `environment.devenv.yml` already asks for this version.
