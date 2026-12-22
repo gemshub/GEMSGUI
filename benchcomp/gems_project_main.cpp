@@ -533,11 +533,12 @@ int importRecords(const std::vector<std::string>& args)
     return 2;
 }
 
-// run <project key> <out.tsv> [mode]: calculates every equilibrium record of the project as it is stored (Calculate, no save)
+// run <project key> <out.tsv> [mode] [save]: calculates every equilibrium record of the project as it is stored (Calculate);
+// "save" stores the result of each successful calculation in its record
 int runSystems(const std::vector<std::string>& args)
 {
     if (args.size() < 2) {
-        std::cerr << "usage: run <project key> <out.tsv> [aia|sia|aop|hop]\n";
+        std::cerr << "usage: run <project key> <out.tsv> [aia|sia|aop|hop] [save]\n";
         return 2;
     }
     if (!TProfil::pm->initCalcMode(args[0].c_str())) {
@@ -547,6 +548,7 @@ int runSystems(const std::vector<std::string>& args)
     const std::string mode = args.size() > 2 ? args[2] : "aia";
     TProfil::pm->solver_mode = mode == "sia" ? SolverMode::SIA : mode == "aop" ? SolverMode::AOP
                              : mode == "hop" ? SolverMode::HOP : SolverMode::AIA;
+    const bool save = args.size() > 3 && args[3] == "save";
     const std::string filter = TProfil::pm->projectName() + ":*:*:*:*:*:*:*:";
     TCStringArray keys;
     TCIntArray nrs;
@@ -573,6 +575,7 @@ int runSystems(const std::vector<std::string>& args)
                     phases += n + "=" + std::to_string(pm->XF[k]) + ";";
                 }
             ++nOk;
+            if (save) TSysEq::pm->SaveCurrentKey();
         }
         catch (TError& e) { status = e.title + ": " + e.mess; }
         for (char& c : status) if (c == '\t' || c == '\n') c = ' ';
