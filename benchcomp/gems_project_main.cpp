@@ -587,6 +587,50 @@ int runSystems(const std::vector<std::string>& args)
     return 0;
 }
 
+// phaseoff <project key> <system key> <phase name>: switches a phase and its species off in a stored system, calculates and saves it
+int phaseOff(const std::vector<std::string>& args)
+{
+    if (args.size() != 3) {
+        std::cerr << "usage: phaseoff <project key> <system key> <phase name>\n";
+        return 2;
+    }
+    if (!TProfil::pm->initCalcMode(args[0].c_str())) {
+        std::cerr << "cannot open project " << args[0] << "\n";
+        return 1;
+    }
+    const std::string key = recordKey(args[1], TProfil::pm->projectName());
+    try {
+        TProfil::pm->loadSystat(key.c_str());
+        const RMULTS* mup = TRMults::sm->GetMU();
+        SYSTEM* syp = TSyst::sm->GetSY();
+        int found = 0;
+        size_t jj = 0;
+        for (short k = 0; k < mup->Fi; k++) {
+            std::string nm(mup->SF[k] + MAXSYMB + MAXPHSYMB, MAXPHNAME);
+            strip(nm);
+            if (nm == args[2]) {
+                ++found;
+                syp->Pcl[k] = S_OFF;
+                for (short l = 0; l < mup->Ll[k]; l++) syp->Dcl[jj + l] = S_OFF;
+            }
+            jj += mup->Ll[k];
+        }
+        if (!found) {
+            std::cerr << "no phase " << args[2] << " in the project\n";
+            return 1;
+        }
+        double kdt = 0.;
+        TProfil::pm->CalcEqstat(kdt, -1, 0.);
+        TSysEq::pm->SaveCurrentKey();
+        std::cout << "phase " << args[2] << " is off in " << key << ", G " << std::setprecision(10) << TMulti::sm->GetPM()->FX << "\n";
+    }
+    catch (TError& e) {
+        std::cerr << key << ": " << e.title << ": " << e.mess << "\n";
+        return 1;
+    }
+    return 0;
+}
+
 // g0 <project key> <system key> <out.tsv>: standard molar Gibbs energy (J/mol), at the T and P of the record, of each species in it
 int speciesG0(const std::vector<std::string>& args)
 {
@@ -937,6 +981,7 @@ int main(int argc, char* argv[])
         else if (cmd == "newprocess") rc = newProcess(args);
         else if (cmd == "g0") rc = speciesG0(args);
         else if (cmd == "run") rc = runSystems(args);
+        else if (cmd == "phaseoff") rc = phaseOff(args);
         else if (cmd == "import") rc = importRecords(args);
         else if (cmd == "replay") rc = replaySystems(args);
         else std::cerr << "unknown command " << cmd << "\n";

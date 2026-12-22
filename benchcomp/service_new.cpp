@@ -60,6 +60,9 @@ int vfQuestion3(QWidget*, const std::string& title, const std::string& mess,
                 const std::string&, const std::string&, const std::string&, bool )
 {
     gui_logger->info("vfQuestion3 {} {}", title, mess);
+    // records added to or deleted from the project after its systems were stored: "Do it for All"
+    if (mess.find("project system. Action?") != std::string::npos)
+        return VF3_2;
     return 0;
 }
 
