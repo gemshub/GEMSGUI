@@ -1500,21 +1500,26 @@ class TDoubleValidator : public QDoubleValidator
     // Q_OBJECT
 
 public:
-    TDoubleValidator(QObject * parent):QDoubleValidator( parent)
+    TDoubleValidator(QObject * parent, bool signsAllowed = true):QDoubleValidator( parent), tableSigns( signsAllowed )
     { setLocale( numberLocale() ); }
     ~TDoubleValidator(){};
 
     QValidator::State validate(QString &, int &) const;
 
+private:
+    bool tableSigns;   // the signs of a table cell (---, nan, inf) are accepted
 };
 
 QValidator::State TDoubleValidator::validate(QString &input, int &pos) const
 {
-    if ( input == "--" || input == "i" || input == "in" ||
-         input == "-i" || input == "-in" || input == "n" || input == "na" )
-        return Intermediate;
-    if (input == "---" || input == "inf" || input == "-inf" || input == "nan" )
-        return Acceptable;
+    if( tableSigns )
+    {
+        if ( input == "--" || input == "i" || input == "in" ||
+             input == "-i" || input == "-in" || input == "n" || input == "na" )
+            return Intermediate;
+        if (input == "---" || input == "inf" || input == "-inf" || input == "nan" )
+            return Acceptable;
+    }
 
     if( decimalSign() == '.' )
         return QDoubleValidator::validate(input, pos);
@@ -1528,7 +1533,7 @@ QValidator::State TDoubleValidator::validate(QString &input, int &pos) const
 
 QValidator* newNumberValidator( QObject* parent )
 {
-    return new TDoubleValidator( parent );
+    return new TDoubleValidator( parent, false );
 }
 
 //------------------------------------------------

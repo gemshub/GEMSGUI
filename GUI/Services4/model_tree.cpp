@@ -606,7 +606,7 @@ void TTreeView::printList( std::fstream& ff )
        	 for( col = 0; col < model()->columnCount( rootIndex() ); col++ ) 
          {
             index = model()->index(row, col, rootIndex() );
-            QString value = model()->data(index).toString();
+            QString value = model()->data(index, ProgramTextRole).toString();   // files have a decimal point
             ff << value.toStdString() << " ";
          }  
          ff << std::endl;
@@ -616,7 +616,7 @@ void TTreeView::printList( std::fstream& ff )
         	 for (col = 0; col < model()->columnCount( childIndex ); col++ ) 
              {
                 index = model()->index(rw, col, childIndex );
-                QString value = model()->data(index).toString();
+                QString value = model()->data(index, ProgramTextRole).toString();   // files have a decimal point
                 ff << value.toStdString() << " ";
              }  
              ff << std::endl;

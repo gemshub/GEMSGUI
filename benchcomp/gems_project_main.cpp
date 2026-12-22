@@ -534,7 +534,7 @@ int importRecords(const std::vector<std::string>& args)
 }
 
 // run <project key> <out.tsv> [mode] [save]: calculates every equilibrium record of the project as it is stored (Calculate);
-// "save" stores the result of each successful calculation in its record
+// "save" stores the result of each calculation without a warning in its record
 int runSystems(const std::vector<std::string>& args)
 {
     if (args.size() < 2) {
@@ -545,10 +545,10 @@ int runSystems(const std::vector<std::string>& args)
         std::cerr << "cannot open project " << args[0] << "\n";
         return 1;
     }
-    const std::string mode = args.size() > 2 ? args[2] : "aia";
+    const bool save = args.size() > 2 && args.back() == "save";
+    const std::string mode = args.size() > 2 && args[2] != "save" ? args[2] : "aia";
     TProfil::pm->solver_mode = mode == "sia" ? SolverMode::SIA : mode == "aop" ? SolverMode::AOP
                              : mode == "hop" ? SolverMode::HOP : SolverMode::AIA;
-    const bool save = args.size() > 3 && args[3] == "save";
     const std::string filter = TProfil::pm->projectName() + ":*:*:*:*:*:*:*:";
     TCStringArray keys;
     TCIntArray nrs;
@@ -575,7 +575,8 @@ int runSystems(const std::vector<std::string>& args)
                     phases += n + "=" + std::to_string(pm->XF[k]) + ";";
                 }
             ++nOk;
-            if (save) TSysEq::pm->SaveCurrentKey();
+            if (save && (pm->MK || pm->PZ)) status = std::string("not saved, the solver gave a warning: ") + pm->errorCode;
+            else if (save) TSysEq::pm->SaveCurrentKey();
         }
         catch (TError& e) { status = e.title + ": " + e.mess; }
         for (char& c : status) if (c == '\t' || c == '\n') c = ' ';
@@ -598,7 +599,12 @@ int phaseOff(const std::vector<std::string>& args)
         std::cerr << "cannot open project " << args[0] << "\n";
         return 1;
     }
-    const std::string key = recordKey(args[1], TProfil::pm->projectName());
+    // the key as in a list (fields side by side) or with ':' between the fields; the project field is replaced
+    const size_t colon = args[1].find(':');
+    std::string packed = args[1];
+    packed.resize(std::max<size_t>(packed.size(), 100), ' ');
+    const std::string key = colon != std::string::npos ? TProfil::pm->projectName() + args[1].substr(colon)
+                                                       : recordKey(packed, TProfil::pm->projectName());
     try {
         TProfil::pm->loadSystat(key.c_str());
         const RMULTS* mup = TRMults::sm->GetMU();
@@ -621,6 +627,11 @@ int phaseOff(const std::vector<std::string>& args)
         }
         double kdt = 0.;
         TProfil::pm->CalcEqstat(kdt, -1, 0.);
+        const MULTI* pm = TMulti::sm->GetPM();
+        if (pm->MK || pm->PZ) {
+            std::cerr << key << ": not saved, the solver gave a warning: " << pm->errorCode << "\n";
+            return 1;
+        }
         TSysEq::pm->SaveCurrentKey();
         std::cout << "phase " << args[2] << " is off in " << key << ", G " << std::setprecision(10) << TMulti::sm->GetPM()->FX << "\n";
     }

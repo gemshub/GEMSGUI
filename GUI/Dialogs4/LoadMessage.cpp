@@ -178,7 +178,17 @@ ProcessProgressDialog::ProcessProgressDialog( QWidget* parent, int anRT ):
             if( !pDia || pDia == this )   // not when the next run has started
                 TProcess::pm->reloadAfterThread();
         } );
-    connect( calcThread, SIGNAL(finished()), this, SLOT(close()) );
+    connect( calcThread, &QThread::finished, this, [this]() {
+        const TError error = calcThread->error;
+        calcThread->error.title = "";   // it is shown once
+        const bool cancelled = nRT == RT_PROCES ? TProcess::pm->userCancel : TGEM2MT::pm->userCancel;
+        close();
+        if( !error.title.empty() && !cancelled )
+        {
+            gui_logger->error( "{}: {}", error.title, error.mess );
+            vfMessage( pVisorImp, error.title, error.mess );
+        }
+    } );
     calcThread->start();
 }
 
