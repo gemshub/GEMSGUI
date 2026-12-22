@@ -15,6 +15,7 @@
 #include <limits>
 #include <stdexcept>
 #include <string>
+#include <QLocale>
 #include <QRegularExpression>
 #include <QString>
 #include "v_object.h"
@@ -41,6 +42,27 @@ inline QString textFromObject( const std::string& bytes )
     return text;
 }
 
+/// The decimal sign of the PC's settings: a comma or a point.
+inline QChar decimalSign()
+{
+    static const QChar sign = QLocale::system().decimalPoint() == "," ? ',' : '.';
+    return sign;
+}
+
+/// A number text of the program (decimal point) as the user sees it.
+inline QString shownNumber( QString number )
+{
+    return number.replace( '.', decimalSign() );
+}
+
+/// A number text of the user as the program reads it (decimal point). A text with both signs is not changed.
+inline QString programNumber( QString number )
+{
+    if( decimalSign() == ',' && !number.contains('.') )
+        number.replace( ',', '.' );
+    return number;
+}
+
 /// Removes the spaces and invisible characters around a number and replaces typographic minus signs by '-'.
 inline QString cleanNumberText( QString text )
 {
@@ -51,7 +73,8 @@ inline QString cleanNumberText( QString text )
     return text.trimmed();   // also no-break and thin spaces
 }
 
-/// Checks that a text can be stored in a cell of this type. For a number, the text is cleaned.
+/// Checks that a text of the user can be stored in a cell of this type.
+/// For a number, the text is cleaned and gets a decimal point, as the program needs it.
 /// An empty text and the signs for "no data" (---, `) and "any" (*) are always accepted.
 /// \return an empty string if the text is good, or the reason why it is refused
 inline QString checkCellText( int type, QString& text )
@@ -80,6 +103,14 @@ inline QString checkCellText( int type, QString& text )
 
     if( isReal )
     {
+        if( decimalSign() == ',' )
+        {
+            static const QRegularExpression thousands( "\\A[+-]?[1-9][0-9]{0,2}(\\.[0-9]{3})+\\z" );
+            if( thousands.match( number ).hasMatch() )
+                return QString("'%1' is not clear: the point can be a decimal sign or a thousands separator. "
+                               "Use ',' as the decimal sign, and no thousands separator.").arg( shown );
+        }
+        number = programNumber( number );
         const QString word = number.toLower();
         if( word == "inf" || word == "-inf" || word == "nan" )
         {
@@ -90,8 +121,8 @@ inline QString checkCellText( int type, QString& text )
         if( !real.match( number ).hasMatch() )
         {
             QString reason = QString("'%1' is not a number.").arg( shown );
-            if( number.contains(',') )
-                reason += " Use a point as the decimal sign, and no thousands separator.";
+            if( number.contains(',') || number.count('.') > 1 )
+                reason += QString(" Use '%1' as the decimal sign, and no thousands separator.").arg( decimalSign() );
             return reason;
         }
         try

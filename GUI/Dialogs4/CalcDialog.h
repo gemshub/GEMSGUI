@@ -33,6 +33,9 @@ class CalcDialog : public QDialog
     Ui::CalcDialogData *ui;
     int  nObj;
     QButtonGroup *allButtons;
+
+    /// Reads the number field as program text (decimal point); returns the reason if it is not a number.
+    QString checkValue( QString& text ) const;
     
 protected slots:
 

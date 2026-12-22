@@ -24,6 +24,7 @@
 #include "v_mod.h"
 #include "model_w.h"
 #include "service.h"
+#include "cell_text.h"
 
 CalcDialog::CalcDialog(QWidget* parent, int obj):
     QDialog( parent ),
@@ -32,6 +33,8 @@ CalcDialog::CalcDialog(QWidget* parent, int obj):
 {
     
     ui->setupUi(this);
+    for( int ii=0; ii<ui->pValue->count(); ii++ )
+        ui->pValue->setItemText( ii, shownNumber( ui->pValue->itemText(ii) ) );
     
     allButtons = new QButtonGroup( ui->pButtonBox );
     allButtons->addButton(ui->pAssignBtn, 0);
@@ -82,28 +85,42 @@ void CalcDialog::setMode(QAbstractButton* button)
         ui->pValue->setEnabled(false);
 }
 
+QString CalcDialog::checkValue( QString& text ) const
+{
+    text = ui->pValue->currentText().section( '(', 0, 0 );   // without the comment
+    const QString reason = checkCellText( D_, text );
+    if( reason.isEmpty() && text.isEmpty() )
+        return "Enter a number.";
+    return reason;
+}
+
 void CalcDialog::ok()
 {
+    if( allButtons->checkedId() <= 5 )
+    {
+        QString text;
+        const QString reason = checkValue( text );
+        if( !reason.isEmpty() )
+        {
+            vfMessage( this, "Calculator", reason.toStdString(), vfErr );
+            return;
+        }
+    }
     accept();
 }
 
 QString CalcDialog::fun(double val)
 {
-    int ii, pos;
+    int ii;
     double ret = val;
 
     ii = allButtons->checkedId();
     double val2=0.;
     if( ii <= 5 )
     {
-        QString str = ui->pValue->currentText();
-        pos = str.indexOf('(');
-        if( pos >= 0 )
-            str.truncate(pos);
-        if( (str.indexOf("---") != -1) || str[0] == '`' )
-            val2 = DOUBLE_EMPTY;
-        else
-            val2 = str.toDouble();  /// check for error
+        QString str;
+        checkValue( str );
+        val2 = ( str == "---" || str == S_EMPTY ) ? DOUBLE_EMPTY : str.toDouble();
     }
     switch( ii )
     {
@@ -177,21 +194,16 @@ QString CalcDialog::fun(double val)
 
 int CalcDialog::funName(double& val)
 {
-    int ii, pos;
+    int ii;
 
     ii = allButtons->checkedId();
 
     val=0.;
     if( ii <= 5 )
     {
-        QString str = ui->pValue->currentText();
-        pos = str.indexOf('(');
-        if( pos >= 0 )
-            str.truncate(pos);
-        if( (str.indexOf("---") != -1) || str[0] == '`' )
-            val = DOUBLE_EMPTY;
-        else
-            val = str.toDouble();  /// check for error
+        QString str;
+        checkValue( str );
+        val = ( str == "---" || str == S_EMPTY ) ? DOUBLE_EMPTY : str.toDouble();
     }
     return ii;
 }
@@ -199,7 +211,7 @@ int CalcDialog::funName(double& val)
 
 std::string CalcDialog::funText(const char * valText )
 {
-    int ii, pos;
+    int ii;
     QString res;
 
     ii = allButtons->checkedId();
@@ -207,11 +219,8 @@ std::string CalcDialog::funText(const char * valText )
 
     if( ii <= 5 )
     {
-        strText = ui->pValue->currentText();
-        pos = strText.indexOf('(');
-        if( pos >= 0 )
-            strText.truncate(pos);
-        if( (strText.indexOf("---") != -1) || strText[0] == '`' )
+        checkValue( strText );
+        if( strText == "---" || strText == S_EMPTY )
             strText = "empty()";
     }
 

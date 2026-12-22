@@ -382,12 +382,16 @@ QVariant TTreeModel::data( const QModelIndex& index, int role ) const
    switch( role )
    { case Qt::DisplayRole:
      case Qt::EditRole:
+     case ProgramTextRole:
             {  QString res = "";
                if( nO >= 0)
                {  if( index.column()== 7 )
                      res = getGOcorr( index, nO, iN );
                   else
                      res = getObjValue( /*index,*/ nO, iN );
+                  const int type = aObj[nO]->GetType();
+                  if( role != ProgramTextRole && ( type == D_ || type == F_ ) )
+                     res = shownNumber( res );
                }
                else if( index.column()== 6 && fldsPh.count() > 7 ) // only Input Window
                        res = QString( lineFromIndex(index)->UGval);
@@ -436,7 +440,7 @@ bool TTreeModel::setData( const QModelIndex& index, const QVariant& value, int r
 {
 	int nO, iN, iM;
 
-	if( index.isValid() && ( role == Qt::EditRole ) )
+	if( index.isValid() && ( role == Qt::EditRole || role == ProgramTextRole ) )
 	{
 	   FieldInfo fld = getInfo( index, iN, iM );
 	   nO = fld.nO;
@@ -444,7 +448,7 @@ bool TTreeModel::setData( const QModelIndex& index, const QVariant& value, int r
            if( nO >= 0 )
 	   {
              QString val = QVariant(value).toString();
-             const QString reason = checkCellText( aObj[nO]->GetType(), val );
+             const QString reason = role == Qt::EditRole ? checkCellText( aObj[nO]->GetType(), val ) : QString();
              if( !reason.isEmpty() )
              {
                  showMessageLater( QString("%1: value not changed").arg( aObj[nO]->GetKeywd() ), reason );
@@ -941,8 +945,8 @@ void TTreeView::SelectColumn()
                   index = model->index(row, col, parIndex );
                   if( selIndexes.contains( index ) )
                   {
-                      QString res = calc.fun( index.data(Qt::EditRole).toDouble() );
-                      model->setData(index, res, Qt::EditRole);
+                      QString res = calc.fun( index.data(ProgramTextRole).toDouble() );
+                      model->setData(index, res, ProgramTextRole);
                   }
               }
           }

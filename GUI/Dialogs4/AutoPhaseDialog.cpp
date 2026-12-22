@@ -31,6 +31,8 @@ const double dfImaxU = 9.9;*/
 #include "AutoPhaseDialog.h"
 #include "GemsMainWindow.h"
 #include "service.h"
+#include "model_w.h"
+#include "cell_text.h"
 #include "m_syseq.h"
 
 const char * dfAqKeyD =  "a   AQELIA  aq_gen          aq  Davies          ";
@@ -100,8 +102,8 @@ AutoPhaseDialog::~AutoPhaseDialog()
 
 void AutoPhaseDialog::get_apar ( float par[8] )
 {
-    par[0] = QString( ui->apEdit0->currentText() ).toFloat();
-    par[1] = QString( ui->apEdit1->currentText() ).toFloat();
+    par[0] = programNumber( ui->apEdit0->currentText() ).toFloat();
+    par[1] = programNumber( ui->apEdit1->currentText() ).toFloat();
     par[2] = ui->apEdit2->currentIndex();
     par[3] = ui->apEdit3->currentIndex();
     par[4] = ui->pBG_T->currentIndex();
@@ -113,11 +115,11 @@ void AutoPhaseDialog::set_apar ( float par[8] )
     QString str;
     //   double I_max;
 
-    ui->apEdit0->setValidator( new QDoubleValidator( ui->apEdit0 ) );
-    ui->apEdit0->setEditText( str.setNum( par[0] ) );
+    ui->apEdit0->setValidator( newNumberValidator( ui->apEdit0 ) );
+    ui->apEdit0->setEditText( shownNumber( str.setNum( par[0] ) ) );
 
-    ui->apEdit1->setValidator( new QDoubleValidator( ui->apEdit1 ) );
-    ui->apEdit1->setEditText( str.setNum( par[1] ) );
+    ui->apEdit1->setValidator( newNumberValidator( ui->apEdit1 ) );
+    ui->apEdit1->setEditText( shownNumber( str.setNum( par[1] ) ) );
 
     ui->apEdit2->setCurrentIndex( static_cast<int>(par[2])  );
     ui->apEdit3->setCurrentIndex( static_cast<int>(par[3]) );

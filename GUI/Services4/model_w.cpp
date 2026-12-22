@@ -238,11 +238,18 @@ QVariant TObjectModel::data( const QModelIndex& index, int role ) const
     {
     case Qt::DisplayRole:
     case Qt::EditRole:
+    case ProgramTextRole:
+    {
         if( nO == -1 )
             return  QString("");
         if( ii >= 0 && isTickField( flds[ii], iM ) )
             return  QString("");
-        return  textFromObject( visualizeEmpty( aObj[nO]->GetStringEmpty( iN, iM ) ) );
+        const QString text = textFromObject( visualizeEmpty( aObj[nO]->GetStringEmpty( iN, iM ) ) );
+        const int type = aObj[nO]->GetType();
+        if( role != ProgramTextRole && ( type == D_ || type == F_ ) )
+            return  shownNumber( text );
+        return  text;
+    }
     case Qt::ToolTipRole:
     case Qt::StatusTipRole:
         if( nO >= 0 )
@@ -302,13 +309,13 @@ bool TObjectModel::setData( const QModelIndex &index, const QVariant &value, int
         return false;
     }
 
-    if( index.isValid() && ( role == Qt::EditRole ) )
+    if( index.isValid() && ( role == Qt::EditRole || role == ProgramTextRole ) )
     {
         int iifld = getObjFromModel( index.row(), index.column(), nO, iN, iM);
         if( nO >= 0 &&  flds[iifld].edit == eYes)
         {
             QString text = value.toString();
-            const QString reason = checkText( index, text );
+            const QString reason = role == Qt::EditRole ? checkText( index, text ) : QString();
             if( !reason.isEmpty() )
             {
                 showMessageLater( QString("%1: value not changed").arg( aObj[nO]->GetKeywd() ), reason );
@@ -951,8 +958,8 @@ void TObjectTable::CmCalc()
                 {
                     //     	 fld.pObj->Put(calc.fun(fld.pObj->Get(nn, mm)), nn, mm);
                     wIndex = 	index.sibling( nn, mm );
-                    res = calc.fun( wIndex.data(Qt::EditRole).toDouble() );
-                    model->setData(wIndex, res, Qt::EditRole);
+                    res = calc.fun( wIndex.data(ProgramTextRole).toDouble() );
+                    model->setData(wIndex, res, ProgramTextRole);
                 }
         }
     }
@@ -1235,7 +1242,7 @@ void TObjectTable::setCells( const QList<QPair<QModelIndex, QString>>& cells )
     if( !model )
         return;
     for( const auto& cell: cells )
-        model->setData( cell.first, cell.second, Qt::EditRole );
+        model->setData( cell.first, cell.second, ProgramTextRole );
 }
 
 void TObjectTable::pasteIntoArea( Selection& sel, bool transpose)
@@ -1457,7 +1464,7 @@ void TCell::CmHelp()
 // TIntValidator,
 //----------------------------------------------
 
-// The cells show and store numbers with a decimal point, for all system settings.
+// The validators check the number as the program reads it: decimal point, no thousands separator.
 static QLocale numberLocale()
 {
     QLocale locale = QLocale::c();
@@ -1509,7 +1516,19 @@ QValidator::State TDoubleValidator::validate(QString &input, int &pos) const
     if (input == "---" || input == "inf" || input == "-inf" || input == "nan" )
         return Acceptable;
 
-    return QDoubleValidator::validate(input, pos);
+    if( decimalSign() == '.' )
+        return QDoubleValidator::validate(input, pos);
+
+    // decimal comma: a typed point becomes a comma
+    input.replace( '.', ',' );
+    QString number = input;
+    number.replace( ',', '.' );
+    return QDoubleValidator::validate(number, pos);
+}
+
+QValidator* newNumberValidator( QObject* parent )
+{
+    return new TDoubleValidator( parent );
 }
 
 //------------------------------------------------

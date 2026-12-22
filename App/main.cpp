@@ -26,6 +26,7 @@
 #endif
 #endif
 
+#include <clocale>
 #include <QApplication>
 #include <QtWidgets>
 #include "GemsMainWindow.h"
@@ -60,6 +61,10 @@ TIntegApp::TIntegApp(int& c, char** v):
     argc(c),
     argv(v)
 {
+    // Qt takes over the locale of the PC on Linux and macOS. The C functions that read and write
+    // numbers in the program and its files need the decimal point.
+    std::setlocale( LC_NUMERIC, "C" );
+
     //std::cout<< "Init TIntegApp " << std::endl;
 
     shMemory.setKey("gems3");

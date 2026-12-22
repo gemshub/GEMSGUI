@@ -47,6 +47,13 @@ const char  splitCol = '\t';
 
 const std::string emptiness("---");
 
+/// Data role for a cell text as the program uses it: numbers have a decimal point.
+/// The display and edit roles use the decimal sign of the PC.
+const int ProgramTextRole = Qt::UserRole + 1;
+
+/// Makes a validator for a number typed with the decimal sign of the PC.
+QValidator* newNumberValidator( QObject* parent );
+
 /// Shows a message after the current event has ended (for use inside an edit of a cell).
 void showMessageLater( const QString& title, const QString& text );
 //const string short_emptiness("---");
