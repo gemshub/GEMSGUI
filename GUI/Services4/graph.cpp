@@ -19,6 +19,7 @@
 
 #include <QPointF>
 #include <QJsonObject>
+#include "cell_text.h"
 #include "graph.h"
 #include "v_object.h"
 #include "GEMS3K/gdatastream.h"
@@ -50,7 +51,7 @@ void TPlotLine::toJsonObject( QJsonObject& obj ) const
     obj[ "grd"] = red;
     obj[ "ggr"] = green;
     obj[ "gbl"] = blue;
-    obj[ "gnm"] =  name;
+    obj[ "gnm"] =  textFromObject( std::string( name, strnlen( name, sizeof(name) ) ) );
 }
 
 void TPlotLine::fromJsonObject(const QJsonObject &obj)
@@ -62,7 +63,7 @@ void TPlotLine::fromJsonObject(const QJsonObject &obj)
     green = obj[ "ggr" ].toInt( 0 );
     blue = obj[ "gbl" ].toInt( 150 );
     auto name_str = obj["gnm"].toString("line").toStdString();
-    memcpy( name, name_str.c_str(), 15);
+    strncpy( name, name_str.c_str(), sizeof(name)-1 );
 }
 
 void TPlotLine::read(GemDataStream& stream)

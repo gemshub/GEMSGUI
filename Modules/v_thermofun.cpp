@@ -1,3 +1,4 @@
+#include "cell_text.h"
 #include "v_thermofun.h"
 #include "m_icomp.h"
 #include "m_dcomp.h"
@@ -39,7 +40,7 @@ QJsonObject thf_object(const char *key, const std::string &value)
     QJsonObject converted;
     auto val = value;
     strip(val);
-    converted[key] = val.c_str();
+    converted[key] = textFromObject( val );
     return converted;
 }
 
@@ -660,7 +661,7 @@ QJsonArray TIComp::all_to_thermofun()
        RecInput( aIC1[ii].c_str() );
        QJsonObject thermo_data;
        thermo_data["datasources"] = datasources;
-       thermo_data["symbol"] = thf_string(db->FldKey(0), db->FldLen(0)).c_str();
+       thermo_data["symbol"] = textFromObject( thf_string(db->FldKey(0), db->FldLen(0)) );
        thermo_data["class_"] = thf_convert_icomp_class(*db->FldKey(1));
        thermo_data["atomic_mass"] = QJsonObject( {{"name","M0i"},
                                                   {"values",QJsonArray({icp->awt})}});
@@ -691,9 +692,9 @@ QJsonArray TDComp::all_to_thermofun()
         const std::string symbol = thf_plan.dc_symbol[plan_key];
         QJsonObject thermo_data;
 
-        thermo_data["name"] = thf_string(dcp->name, MAXFORMULA).c_str();
-        thermo_data["symbol"] = symbol.c_str();
-        thermo_data["formula"] = thf_string(dcp->form, MAXFORMULA).c_str();
+        thermo_data["name"] = textFromObject( thf_string(dcp->name, MAXFORMULA) );
+        thermo_data["symbol"] = textFromObject( symbol );
+        thermo_data["formula"] = textFromObject( thf_string(dcp->form, MAXFORMULA) );
         thermo_data["formula_charge"] = dcp->Zz;
         thermo_data["mass_per_mole"] = QJsonObject({{"values", QJsonArray({dcp->mwt})}, {"units",QJsonArray({"g/mol"})}});
         thermo_data["aggregate_state"] = thf_convert_dcomp_aggregate_state(*db->FldKey(0));
@@ -723,7 +724,7 @@ QJsonArray TDComp::all_to_thermofun()
                                                          {"values",QJsonArray({dcp->Expa})}});
         QJsonArray datasources;
         for(int isd=0; isd<dcp->Nsd; isd++)
-            datasources.append( thf_string(dcp->sdref[isd],V_SD_RKLEN).c_str() );
+            datasources.append( textFromObject( thf_string(dcp->sdref[isd],V_SD_RKLEN) ) );
         thermo_data["datasources"] = datasources;
 
         // Undefined
@@ -898,7 +899,7 @@ QJsonArray TReacDC::all_to_thermofun( QJsonArray& subsArray )
     {
         RecInput( thf_plan.rc_raw[plan_key].c_str() );
         const std::string species_symbol = thf_plan.rc_symbol[plan_key];
-        QString reaction_symbol = species_symbol.c_str();
+        QString reaction_symbol = textFromObject( species_symbol );
         thf_check_reaction( plan_key, species_symbol );
 
         // the last reactant is the species of the record; the reactants are the records of the plan
@@ -908,15 +909,15 @@ QJsonArray TReacDC::all_to_thermofun( QJsonArray& subsArray )
             const std::string raw( rcp->DCk[jj], DC_RKLEN );
             const std::string reactant = (jj == rcp->nDC-1) ? species_symbol : thf_plan.reactant_symbol( raw );
             oreactants.append(QJsonObject{{"coefficient",rcp->scDC[jj]},
-                                          {"symbol", reactant.c_str()}});
+                                          {"symbol", textFromObject( reactant )}});
         }
 
         // Set data to substance
         QJsonObject thermo_data;
-        thermo_data["name"] = (std::string("_rdc_")+ thf_string(rcp->name, MAXFORMULA)).c_str();
-        thermo_data["symbol"] = species_symbol.c_str();
-        thermo_data["reaction"] = species_symbol.c_str();
-        thermo_data["formula"] = thf_string(rcp->form, MAXFORMULA).c_str();
+        thermo_data["name"] = textFromObject( (std::string("_rdc_")+ thf_string(rcp->name, MAXFORMULA)) );
+        thermo_data["symbol"] = textFromObject( species_symbol );
+        thermo_data["reaction"] = textFromObject( species_symbol );
+        thermo_data["formula"] = textFromObject( thf_string(rcp->form, MAXFORMULA) );
         thermo_data["formula_charge"] = rcp->Zz;
         thermo_data["mass_per_mole"] = QJsonObject({{"values", QJsonArray({rcp->mwt})}, {"units",QJsonArray({"g/mol"})}});
         thermo_data["aggregate_state"] = thf_convert_dcomp_aggregate_state(*db->FldKey(0));
@@ -974,7 +975,7 @@ QJsonArray TReacDC::all_to_thermofun( QJsonArray& subsArray )
                                                          {"values",QJsonArray({rcp->Vs[0]})}});
         QJsonArray datasources;
         for(int isd=0; isd<rcp->Nsd; isd++)
-            datasources.append( thf_string(rcp->sdref[isd],V_SD_RKLEN).c_str() );
+            datasources.append( textFromObject( thf_string(rcp->sdref[isd],V_SD_RKLEN) ) );
         reaction_data["datasources "] = datasources;
 
         // Undefined
