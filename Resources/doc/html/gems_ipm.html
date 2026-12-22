@@ -1941,7 +1941,7 @@ The full list, with the settings that have no effect, is in the GEMS3K
         <tr>
           <td style="vertical-align: top;"><tt>pa_OptimaTpdReseed</tt></td>
           <td style="vertical-align: top;">1 (on)</td>
-          <td style="vertical-align: top;">A solid solution can hold almost nothing but lower G at a different composition. Then Optima puts a small amount of it at that composition and solves again once. The result with the lower G stays. 0 = off.</td>
+          <td style="vertical-align: top;">A solid solution can hold almost nothing but lower G at a different composition. Then Optima puts a small amount of it at that composition and solves again. Optima also does this for a solid solution with two copies if one copy is inside its miscibility gap. If the calculation fails, Optima tries up to two more times with a different start. The result with the lower G stays. 0 = off.</td>
         </tr>
         <tr>
           <td style="vertical-align: top;"><tt>pa_OptimaFinishPolish</tt></td>
@@ -2025,8 +2025,8 @@ The full list, with the settings that have no effect, is in the GEMS3K
         </tr>
         <tr>
           <td style="vertical-align: top;"><tt>pa_OptimaFloorFit</tt></td>
-          <td style="vertical-align: top;">1e-14 (on)</td>
-          <td style="vertical-align: top;">An element can have less material than its species need at the floor amount. Then Optima lowers the floor so that all these species fit in the mass-balance tolerance of that element. The floor does not go below this value. A floor that is already lower stays as it is.</td>
+          <td style="vertical-align: top;">1e-16 (on)</td>
+          <td style="vertical-align: top;">An element can have less material than its species need at the floor amount. Then Optima lowers the floor to 1e-14, and from there by factors of 10 until every element fits. The floor does not go below this value. A floor that is already lower stays as it is. If an element still does not fit, a warning names the element.</td>
         </tr>
         <tr>
           <td style="vertical-align: top;"><tt>pa_OptimaHelperTol</tt></td>
