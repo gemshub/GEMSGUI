@@ -242,7 +242,7 @@ QVariant TObjectModel::data( const QModelIndex& index, int role ) const
             return  QString("");
         if( ii >= 0 && isTickField( flds[ii], iM ) )
             return  QString("");
-        return  QString::fromLatin1( visualizeEmpty( aObj[nO]->GetStringEmpty( iN, iM ) ).c_str() );
+        return  textFromObject( visualizeEmpty( aObj[nO]->GetStringEmpty( iN, iM ) ) );
     case Qt::ToolTipRole:
     case Qt::StatusTipRole:
         if( nO >= 0 )

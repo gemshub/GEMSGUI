@@ -232,7 +232,8 @@ QString TTreeModel::getGOcorr( const QModelIndex& index, int nO, int iN ) const
 
 QString TTreeModel::getObjValue(  int nO, int iN ) const
 {
-    QString res =  QString::fromLatin1( visualizeEmpty(aObj[nO]->GetStringEmpty( iN, 0 )).c_str() );
+    const std::string stored = visualizeEmpty(aObj[nO]->GetStringEmpty( iN, 0 ));
+    QString res =  textFromObject( stored );
 
     if( res == emptiness.c_str() )
     	return  res;
@@ -243,8 +244,8 @@ QString TTreeModel::getObjValue(  int nO, int iN ) const
 // Input
 	case o_musf:
 	case o_musm:
-	     res = res.remove(0, 12);
-		 res = res.left(16);	
+	     // the parts of a record key have a fixed number of bytes
+	     res = stored.size() > 12 ? textFromObject( stored.substr(12, 16) ) : QString();
          break; 		
 // Result	
 	case o_wo_wx:
@@ -269,7 +270,7 @@ QString TTreeModel::getObjValue(  int nO, int iN ) const
 		          //  res = res; // o_wo_wx
 		         break;
 		    default: // molality
-                res =  QString::fromLatin1( visualizeEmpty(aObj[o_wd_ym]->GetStringEmpty( iN, 0 )).c_str() );
+                res =  textFromObject( visualizeEmpty(aObj[o_wd_ym]->GetStringEmpty( iN, 0 )) );
 		         break; /* error in DC class code */
 		 }
 	    break;

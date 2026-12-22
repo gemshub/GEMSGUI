@@ -1,5 +1,5 @@
 //-------------------------------------------------------------------
-// Check of a text before it is written into a cell of a data object
+// Text of a data object cell: decoding for the display, check before it is written
 //
 // This file is part of the GEM-Selektor GUI library which uses the
 // Qt cross-platform App & UI framework (https://qt.io/download-open-source)
@@ -14,9 +14,32 @@
 #include <cmath>
 #include <limits>
 #include <stdexcept>
+#include <string>
 #include <QRegularExpression>
 #include <QString>
 #include "v_object.h"
+
+/// The text of a data object for the display. Texts are stored as UTF-8; older records also have Latin-1.
+/// Each byte that is not part of a valid UTF-8 character is read as Latin-1.
+inline QString textFromObject( const std::string& bytes )
+{
+    QString text;
+    size_t begin = 0, pos = 0;
+    while( pos < bytes.size() )
+    {
+        const size_t length = utf8CharLength( bytes.data()+pos, bytes.size()-pos );
+        if( length > 0 )
+        {
+            pos += length;
+            continue;
+        }
+        text += QString::fromUtf8( bytes.data()+begin, static_cast<qsizetype>(pos-begin) );
+        text += QChar( static_cast<unsigned char>(bytes[pos]) );
+        begin = ++pos;
+    }
+    text += QString::fromUtf8( bytes.data()+begin, static_cast<qsizetype>(pos-begin) );
+    return text;
+}
 
 /// Removes the spaces and invisible characters around a number and replaces typographic minus signs by '-'.
 inline QString cleanNumberText( QString text )

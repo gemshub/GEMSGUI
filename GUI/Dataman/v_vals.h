@@ -75,6 +75,9 @@ private:
     const TValBase& operator= (const TValBase&);
 };
 
+/// Number of bytes of the UTF-8 character at the start of the text, or 0 if it is not a valid one.
+size_t utf8CharLength( const char* text, size_t size );
+
 extern const char* S_EMPTY;
 extern const char* S_ANY;
 
