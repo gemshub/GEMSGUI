@@ -2257,7 +2257,7 @@ under
           <td valign="top" align="center"><b>+<br>
             </b></td>
           <td valign="top">Appendix 4.2; requires three coefficients&nbsp; <i>a,b,c</i>
-            of<i>&nbsp; W = a � bT + cP </i><span style="font-size: 10pt; font-family: 'TimesNewRomanPS'; font-style: italic;">
+            of<i>&nbsp; W = a &minus; bT + cP </i><span style="font-size: 10pt; font-family: 'TimesNewRomanPS'; font-style: italic;">
             </span> for each interaction parameter, coefficients to be entered
             into the respective row of<tt> <a href="file:///Users/kulik/DevGEMS/trunk/gems-gui/Resources/doc/html/gm_phase.html#ph_cf">ph_cf</a>
             </tt>field. Site index <span style="font-style: italic;">s</span>,
@@ -2797,7 +2797,9 @@ must
           <td>This activates calculations of reciprocal terms from <span style="font-style: italic;">G</span><sup>o</sup>
             values of end members in the Berman model. Conditions: all possible
             end members with fully-substituted sublattices should be present in
-            phase definition.</td>
+            phase definition. If an end member has two or more moieties on one
+            site, GEMS3K (5.4.6 and later) does not calculate the reciprocal
+            terms and shows a warning.</td>
         </tr>
       </tbody>
     </table>

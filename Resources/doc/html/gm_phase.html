@@ -364,7 +364,8 @@ Built-in
     </p>
     <p>Note that, unlike in the Calphad software, partial occupancies of a
       sublattice site with two or more moieties&nbsp; in end members are allowed
-      in the ideal and Berman mixing models. In any other use of Dependent
+      in the ideal and Berman mixing models. They are not allowed together with
+      the reciprocal terms (code 'R'). In any other use of Dependent
       Component formulae except when the chemical system definition (CSD) is
       assembled, the braces and colons in the formula are simply ignored (see <a
         href="g_useref.html#FORMULA">here
@@ -1379,7 +1380,10 @@ record
             solution models</td>
           <td>Requirements: all possible end members must be present in the
             phase definition; no partial site substitution allowed in end
-            members. No additional parameters needed. Can be used as an option
+            members. No additional parameters needed. If a Berman 'B' phase has
+            an end member with two or more moieties on one site, GEMS3K (5.4.6
+            and later) does not calculate the reciprocal terms and shows a
+            warning. Can be used as an option
             with Berman 'B', CEF '$' and MBW '#' &nbsp; sublattice solution
             models.</td>
         </tr>
