@@ -37,12 +37,20 @@ class TIntegApp:  public QApplication
     int argc;
     char** argv;
 
+    void reportError( const QString& title, const QString& text );
+
     bool _isRunning;
+    bool _errorShown = false;
+    QString _lastError;
+    QElapsedTimer _lastErrorTime;
     QSharedMemory shMemory;
 
 public:
     TIntegApp(int& c, char** v);
     void InitMainWindow();
+
+    /// Reports an error that no other code has caught; the program continues.
+    bool notify( QObject* receiver, QEvent* event ) override;
     bool isRunning()
     { return _isRunning; }
 };
@@ -73,6 +81,47 @@ TIntegApp::TIntegApp(int& c, char** v):
     }
 
     //std::cout<< "End TIntegApp " << std::endl;
+}
+
+bool TIntegApp::notify( QObject* receiver, QEvent* event )
+{
+    QString title = "GEMS error", text;
+    try
+    {
+        return QApplication::notify( receiver, event );
+    }
+    catch( const TError& err )
+    {
+        if( !err.title.empty() )
+            title = err.title.c_str();
+        text = err.mess.c_str();
+    }
+    catch( const std::exception& err )
+    {
+        text = QString("Internal error: %1").arg( err.what() );
+    }
+    catch(...)
+    {
+        text = "Unknown internal error";
+    }
+    gui_logger->error( "Error not caught: {}: {}", title.toStdString(), text.toStdString() );
+    // the message is shown after this event, in the main thread
+    QMetaObject::invokeMethod( this, [this, title, text]() { reportError( title, text ); }, Qt::QueuedConnection );
+    return false;
+}
+
+void TIntegApp::reportError( const QString& title, const QString& text )
+{
+    // one message at a time, and not the same one again at once (an error in a repaint comes back each time)
+    if( _errorShown || ( text == _lastError && _lastErrorTime.isValid() && _lastErrorTime.elapsed() < 5000 ) )
+        return;
+    _errorShown = true;
+    QMessageBox::critical( activeWindow(), title,
+                           text + "\n\nThe last command did not finish. Save your work and start GEM-Selektor again "
+                                  "if the program does not behave as usual." );
+    _errorShown = false;
+    _lastError = text;
+    _lastErrorTime.start();
 }
 
 void TIntegApp::InitMainWindow()
@@ -127,6 +176,12 @@ int main(int argc, char* argv[])
         s += err.mess;
         gui_logger->critical("GEMS fatal error: {}", s);
         QMessageBox::critical(0, "GEMS fatal error", s.c_str());
+    }
+    catch(const std::exception& err)
+    {
+        gui_logger->critical("GEMS fatal error: {}", err.what());
+        QMessageBox::critical(0, "GEMS fatal error", err.what());
+        return -1;
     }
     catch(...)
     {

@@ -24,6 +24,7 @@
 #include <QAction>
 #include <QApplication>
 #include "model_w.h"
+#include "cell_text.h"
 #include "units.h"
 #include "service.h"
 #include "m_sdata.h"
@@ -267,6 +268,24 @@ QVariant TObjectModel::data( const QModelIndex& index, int role ) const
     return QVariant();
 }
 
+void showMessageLater( const QString& title, const QString& text )
+{
+    QMetaObject::invokeMethod( qApp, [title, text]() {
+        vfMessage( QApplication::activeWindow(), title.toStdString(), text.toStdString(), vfErr );
+    }, Qt::QueuedConnection );
+}
+
+QString TObjectModel::checkText( const QModelIndex& index, QString& text ) const
+{
+    int nO, iN, iM;
+    if( !index.isValid() )
+        return QString();
+    int iifld = getObjFromModel( index.row(), index.column(), nO, iN, iM );
+    if( iifld < 0 || nO < 0 || flds[iifld].edit != eYes )
+        return QString();
+    return checkCellText( aObj[nO]->GetType(), text );
+}
+
 bool TObjectModel::setData( const QModelIndex &index, const QVariant &value, int role)
 {
     int nO, iN, iM;
@@ -288,7 +307,14 @@ bool TObjectModel::setData( const QModelIndex &index, const QVariant &value, int
         int iifld = getObjFromModel( index.row(), index.column(), nO, iN, iM);
         if( nO >= 0 &&  flds[iifld].edit == eYes)
         {
-            std::string txt = QVariant(value).toString().toStdString();
+            QString text = value.toString();
+            const QString reason = checkText( index, text );
+            if( !reason.isEmpty() )
+            {
+                showMessageLater( QString("%1: value not changed").arg( aObj[nO]->GetKeywd() ), reason );
+                return false;
+            }
+            std::string txt = text.toStdString();
 
             if( txt == emptiness /*|| txt == short_emptiness*/ )
                 aObj[nO]->SetString( S_EMPTY, iN, iM );
@@ -1156,58 +1182,60 @@ Selection TObjectTable::getSelectionRange( bool paste_ )
     return Selection( N1, N2, M1, M2 );
 }
 
-void  TObjectTable::setFromString(char splitrow, const QString& str,
-                                  Selection sel, bool transpose) //throw(TError)
+QList<QPair<QModelIndex, QString>> TObjectTable::cellsFromString( char splitrow, const QString& str,
+                                                                  const Selection& sel, bool transpose )
 {
-    auto model = const_cast<TObjectModel *>(dynamic_cast<const TObjectModel *>(currentIndex().model()));
-    if( !model)
-        return;
-    if( str.isEmpty() )
-        return;
+    QList<QPair<QModelIndex, QString>> result;
+    auto model = dynamic_cast<const TObjectModel *>(currentIndex().model());
+    if( !model || str.isEmpty() )
+        return result;
 
-    QModelIndex wIndex;
-#if (QT_VERSION < QT_VERSION_CHECK(5, 15, 0))
-    const QStringList rows = str.split(splitrow, QString::KeepEmptyParts);
-#else
-    const QStringList rows = str.split(splitrow, Qt::KeepEmptyParts);
-#endif
+    const int maxShown = 5;
+    int refused = 0;
+    QString reasons;
 
-    int ii, jj;
-    int rowNum = sel.N1;
-    const int nLimit = (transpose) ? (sel.N1 + sel.M2-sel.M1) : sel.N2;
+    const QStringList rows = str.split( splitrow, Qt::KeepEmptyParts );
+    const int nLimit = (transpose) ? (sel.M2-sel.M1) : (sel.N2-sel.N1);
+    const int mLimit = (transpose) ? (sel.N2-sel.N1) : (sel.M2-sel.M1);
 
-    for( int it = 0; it < rows.count() && rowNum <= nLimit; it++, rowNum++)
+    for( int it = 0; it < rows.count() && it <= nLimit; it++ )
     {
-        //if( rows[it].isEmpty() ) sd 29/10/2008
-        // continue;
-
-#if (QT_VERSION < QT_VERSION_CHECK(5, 15, 0))
-        const QStringList cells = rows[it].split('\t', QString::KeepEmptyParts);
-#else
-        const QStringList cells = rows[it].split('\t', Qt::KeepEmptyParts );
-#endif
-        int cellNum = sel.M1;
-        const int mLimit = (transpose) ? (sel.M1 + sel.N2-sel.N1) : sel.M2;
-        for( int cellIt = 0;  cellIt < cells.count() && cellNum <= mLimit; cellIt++, cellNum++)
+        const QStringList cells = rows[it].split( splitCol, Qt::KeepEmptyParts );
+        for( int cellIt = 0; cellIt < cells.count() && cellIt <= mLimit; cellIt++ )
         {
-            std::string value = cells[ cellIt ].toStdString();
+            std::string value = cells[cellIt].toStdString();
             strip(value);
             if( value.empty() || value == emptiness )
                 value = S_EMPTY;
 
-            if( transpose )
-            { ii = (cellNum-sel.M1)+sel.N1;
-                jj = (rowNum-sel.N1)+sel.M1;
+            const QModelIndex wIndex = transpose ? currentIndex().sibling( sel.N1+cellIt, sel.M1+it )
+                                                 : currentIndex().sibling( sel.N1+it, sel.M1+cellIt );
+            QString text = QString::fromStdString( value );
+            const QString reason = model->checkText( wIndex, text );
+            if( !reason.isEmpty() )
+            {
+                if( ++refused <= maxShown )
+                    reasons += QString("Row %1, column %2 of the copied cells: %3\n").arg( it+1 ).arg( cellIt+1 ).arg( reason );
+                continue;
             }
-            else
-            { ii = rowNum;
-                jj = cellNum;
-            }
-
-            wIndex = 	currentIndex().sibling( ii, jj );
-            model->setData(wIndex, QString(value.c_str()), Qt::EditRole);
+            result.append( { wIndex, text } );
         }
     }
+
+    if( refused > maxShown )
+        reasons += QString("... and %1 more.\n").arg( refused-maxShown );
+    if( refused > 0 )
+        throw TError( "Object paste error", (reasons + "\nNothing was pasted.").toStdString() );
+    return result;
+}
+
+void TObjectTable::setCells( const QList<QPair<QModelIndex, QString>>& cells )
+{
+    auto model = const_cast<TObjectModel *>(dynamic_cast<const TObjectModel *>(currentIndex().model()));
+    if( !model )
+        return;
+    for( const auto& cell: cells )
+        model->setData( cell.first, cell.second, Qt::EditRole );
 }
 
 void TObjectTable::pasteIntoArea( Selection& sel, bool transpose)
@@ -1252,9 +1280,9 @@ void TObjectTable::pasteIntoArea( Selection& sel, bool transpose)
                             "Discard extra cells", "Cancel", "") != VF3_1 )
                 return;
         }
+        const auto cells = cellsFromString( splitrow, clipboard, sel, transpose );
         undoString = createString( sel );
-
-        setFromString(splitrow, clipboard, sel, transpose);
+        setCells( cells );
         // update();
         // groupUndoContents = undoString;	// for possible group undo
     }
@@ -1262,7 +1290,7 @@ void TObjectTable::pasteIntoArea( Selection& sel, bool transpose)
     {
         vfMessage(topLevelWidget(), "Object paste error", ex.mess , vfErr);
         if( !undoString.isEmpty() )
-            try { setFromString( splitRow, undoString, sel, false); }
+            try { setCells( cellsFromString( splitRow, undoString, sel, false ) ); }
         catch(...) {}
 
     }
@@ -1429,12 +1457,21 @@ void TCell::CmHelp()
 // TIntValidator,
 //----------------------------------------------
 
+// The cells show and store numbers with a decimal point, for all system settings.
+static QLocale numberLocale()
+{
+    QLocale locale = QLocale::c();
+    locale.setNumberOptions( QLocale::OmitGroupSeparator | QLocale::RejectGroupSeparator );
+    return locale;
+}
+
 class TIntValidator : public QIntValidator
 {
     // Q_OBJECT
 
 public:
-    TIntValidator(QObject * parent):QIntValidator( parent){};
+    TIntValidator(QObject * parent):QIntValidator( parent)
+    { setLocale( numberLocale() ); }
     ~TIntValidator(){};
 
     QValidator::State validate(QString &, int &) const;
@@ -1456,7 +1493,8 @@ class TDoubleValidator : public QDoubleValidator
     // Q_OBJECT
 
 public:
-    TDoubleValidator(QObject * parent):QDoubleValidator( parent){};
+    TDoubleValidator(QObject * parent):QDoubleValidator( parent)
+    { setLocale( numberLocale() ); }
     ~TDoubleValidator(){};
 
     QValidator::State validate(QString &, int &) const;

@@ -424,8 +424,15 @@ bool TObject::SetString(const char *vbuf, int aN, int aM)
     }
     else
     {
-        if( !pV->SetString(vbuf, ndx(aN,aM)) )
-            return false;
+        try
+        {
+            if( !pV->SetString(vbuf, ndx(aN,aM)) )
+                return false;
+        }
+        catch( const std::logic_error& )   // std::stod: not a number, or outside the range
+        {
+            Error( GetKeywd(), std::string("TObject:W07 '") + vbuf + "' is not a number or is outside the range" );
+        }
     }
 
     if( Type == S_ && IsDynamic() )  // oct 2005

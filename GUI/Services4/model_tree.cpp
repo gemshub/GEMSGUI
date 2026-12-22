@@ -22,6 +22,8 @@
 #include <QAction>
 #include <QApplication>
 #include "model_tree.h"
+#include "model_w.h"
+#include "cell_text.h"
 #include "units.h"
 #include "m_param.h"
 #include "CalcDialog.h"
@@ -441,6 +443,12 @@ bool TTreeModel::setData( const QModelIndex& index, const QVariant& value, int r
            if( nO >= 0 )
 	   {
              QString val = QVariant(value).toString();
+             const QString reason = checkCellText( aObj[nO]->GetType(), val );
+             if( !reason.isEmpty() )
+             {
+                 showMessageLater( QString("%1: value not changed").arg( aObj[nO]->GetKeywd() ), reason );
+                 return false;
+             }
              std::string txt = val.toStdString();
 	
             if( index.column()== 3 ) // + or - (switch all dcomps with phase)

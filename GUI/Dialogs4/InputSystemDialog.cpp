@@ -27,6 +27,7 @@
 #include "CalcDialog.h"
 #include "m_param.h"
 #include "service.h"
+#include "cell_text.h"
 
 
 InputSystemDialog::InputSystemDialog( QWidget* parent, const char* pkey,
@@ -696,6 +697,14 @@ void TRecipeTable::PasteData()
     if(  currentColumn() == 2 )
     {
         QString rval = QApplication::clipboard()->text(QClipboard::Clipboard);
+        const QString reason = checkCellText( D_, rval );
+        if( !reason.isEmpty() )
+        {
+            vfMessage( this, "Paste: value not changed", reason.toStdString(), vfErr );
+            return;
+        }
+        if( rval.isEmpty() )
+            return;
         double val = rval.toDouble();
         rval = QString::number(val,'g',16);
         int row = currentRow();

@@ -39,6 +39,10 @@ void IPNCalcObject::IPM_run()
     {
         emit IPM_exception( xcpt.mess );
     }
+    catch( const std::exception& xcpt )
+    {
+        emit IPM_exception( xcpt.what() );
+    }
     catch(...)
     {
         emit IPM_exception( "IPM undefined error" );
