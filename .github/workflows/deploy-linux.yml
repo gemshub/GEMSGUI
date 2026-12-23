@@ -125,6 +125,13 @@ jobs:
           rm -f ${{ github.workspace }}/${{ steps.strings.outputs.deploy-name }}/Gems3-app/lib/librt.so.1
           rm -f ${{ github.workspace }}/${{ steps.strings.outputs.deploy-name }}/Gems3-app/lib/libpthread.so.0
           
+      # The conda environment is hidden, so the program has only the libraries of the package and of the system
+      - name: Start test of the program
+        timeout-minutes: 5
+        run: |
+          command -v xvfb-run > /dev/null || { sudo apt-get update && sudo apt-get install -y xvfb; }
+          xvfb-run -a tools/start_test.sh "${{ steps.strings2.outputs.deploy-output-dir }}/bin/gem-selektor" "$HOME/miniconda3/envs/GEMSGUI"
+
       - name: Create zip archive for GitHub release
         run: |
           cd ${{ github.workspace }}
