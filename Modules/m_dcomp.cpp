@@ -1425,7 +1425,7 @@ void TDComp::TryRecInp( const char *key_, time_t& time_s, int q, bool save )
             ErrorIf( db->existsRecord(str), GetName(), " E19DCrun: This record alredy exists!");
             pVisor->OpenModule(window(), nRT,0,true);
             auto str1 = db->UnpackKey();
-            check_input( str1.c_str() );
+            check_input(str1);
             RecBuild( str.c_str() );
             set_string(" W20DCrun: Remake of the new record finished OK. "
                       " It is recommended to re-calculate the data.");

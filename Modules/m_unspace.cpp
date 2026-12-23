@@ -994,7 +994,7 @@ void TUnSpace::set_def( int q)
 }
 
 // return true if nessasary recalc base SYSEQ
-bool TUnSpace::check_input( const char* /*key*/, int /*Level*/ )
+bool TUnSpace::check_input(const std::string& /*key*/, int /*Level*/ )
 {
     if( !pVisor->ProfileMode )
         return true;

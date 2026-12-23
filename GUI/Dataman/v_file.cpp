@@ -296,8 +296,7 @@ void TBinaryFile::make_keyword()
         npos2 = fname.find(".", npos);
     }
     key += std::string(fname, npos+2);
-    strncpy(Keywd, key.c_str(), MAX_FILENAME_LEN);
-    Keywd[MAX_FILENAME_LEN]='\0';
+    Keywd = key.substr(0, MAX_FILENAME_LEN);
 }
 
 //--------------------- End of v_file.cpp ---------------------------

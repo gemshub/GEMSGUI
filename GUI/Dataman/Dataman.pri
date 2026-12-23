@@ -14,11 +14,11 @@
                     $$DATAMAN_CPP/v_vals.cpp \
                     $$DATAMAN_CPP/v_object.cpp \
                     $$DATAMAN_CPP/v_file.cpp  \
+                    $$DATAMAN_CPP/v_dbfile.cpp \
                     $$DATAMAN_CPP/v_dbm1.cpp \
                     $$DATAMAN_CPP/v_dbm2.cpp \
                     $$DATAMAN_CPP/t_print.cpp \
                     $$DATAMAN_CPP/t_read.cpp \
-                    $$DATAMAN_CPP/v_module.cpp \
-    $$PWD/v_dbfile.cpp
+                    $$DATAMAN_CPP/v_module.cpp
 
 

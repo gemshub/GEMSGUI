@@ -243,7 +243,7 @@ std::string  TCModule::makeKeyFilter()
     else
         strfilt = "*:";
 
-    for(int jj=1; jj<db->KeyNumFlds(); jj++)
+    for(size_t jj=1; jj<db->KeyNumFlds(); jj++)
     {
         strfilt += "*:";
     }
@@ -499,7 +499,7 @@ void TCModule::RunDerive()
         || ( db->GetStatus() == UNDF_ && nRT != RT_SDATA) )   // 09/11/2004 Sveta
         Error( GetName(), "E2 Cannot save under record key template, or record contents are not yet loaded!");
 
-    check_input( db->UnpackKey().c_str(), 0 );  // SD 18/11/2008
+    check_input( db->UnpackKey(), 0 );  // SD 18/11/2008
     RecBuild( str.c_str(), VF_REMAKE );
     set_string("Remake finished OK. "
                " It is recommended to re-calculate the data.");
@@ -524,7 +524,7 @@ void  TCModule::RunCalc()
             && nRT != RT_SDATA ))  // 09/11/2004 Sveta
         Error( GetName(), "E3 Cannot save under record key template, or record contents are not yet loaded!");
     str = db->UnpackKey();
-    check_input( str.c_str() );
+    check_input(str);
     set_string("Calculation... ");
     clock_t t_start11, t_end11;
     t_start11 = clock();
@@ -561,7 +561,7 @@ AGN:
     } // ErrorIf( Rnum>=0, GetName(), "This record alredy exist!");
 
     str = db->UnpackKey();
-    check_input( str.c_str(), 0 ); // SD 18/11/2008
+    check_input(str, 0 ); // SD 18/11/2008
     RecBuild( str. c_str(), VF_REMAKE );
     set_string("Remake of the new record finished OK. "
                " It is recommended to re-calculate the data.");
@@ -587,7 +587,7 @@ AGN:
 
 
     str = db->UnpackKey();
-    check_input( str.c_str() , 0 ); // SD 18/11/2008
+    check_input(str, 0); // SD 18/11/2008
     RecBuild( str.c_str(), VF_CLEARALL );
     set_string("Remake of the new record finished OK. "
                " It is recommended to re-calculate the data");
@@ -647,7 +647,7 @@ void TCModule::TryRecInp(const char *_key, time_t& time_s, int q, bool save)
         ErrorIf(db->existsRecord(str), GetName(), "A record with such key already exists!");
         pVisor->OpenModule(pVisor->window(), nRT);
         std::string str1 = db->UnpackKey();
-        check_input( str1.c_str() );
+        check_input(str1);
         RecBuild( str.c_str() );
         set_string("Remake of the new record finished OK. "
                    " It is recommended to re-calculate the data");
@@ -686,7 +686,7 @@ void TCModule::RecordLoadinProfile( const char *key )
     if( str.empty() )
         return;
     RecInput( str.c_str() );
-    check_input( str.c_str(), 0 );
+    check_input(str, 0);
 }
 
 void TCModule::NewinProfile()
@@ -709,7 +709,7 @@ AGN:
         goto AGN;
     } // ErrorIf( Rnum>=0, GetName(), "This record alredy exist!");
 
-    check_input( str.c_str(), 0 );
+    check_input(str, 0);
     RecBuild( str.c_str(), VF_REMAKE );
     set_string("Remake of the new record finished OK. "
                " It is recommended to re-calculate the data.");
@@ -735,7 +735,7 @@ AGN:
         goto AGN;
     } // ErrorIf( Rnum>=0, GetName(), "This record alredy exist!");
 
-    check_input( str.c_str(), 0 );
+    check_input(str, 0);
     RecBuild( str.c_str(), VF_CLEARALL );
     set_string("Remake of the new record finished OK. "
                " It is recommended to re-calculate data");

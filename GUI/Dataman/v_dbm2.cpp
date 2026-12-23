@@ -47,6 +47,7 @@ std::string TDataBase::make_key_template(const std::vector<std::string> &first_f
 TDataBase::TDataBase(size_t rt_type, std::string_view name, bool Rclose, bool isDel,
                      int32_t nOf, unsigned char Nobj, int32_t filesNum,
                      unsigned char nRkflds, const unsigned char* rkfrm):
+    Keywd(name),
     record_type(rt_type),
     frstOD(nOf), nOD(Nobj),
     frstODjson(frstOD), lastODjson(frstOD+nOD-1),
@@ -54,8 +55,6 @@ TDataBase::TDataBase(size_t rt_type, std::string_view name, bool Rclose, bool is
     dbfiles_list(Rclose, isDel),
     status(UNDF_)
 {
-    std::strncpy(Keywd, name.data(), MAXKEYWD-1);  //????
-    Keywd[MAXKEYWD-1] = 0;
     crt_time = time(nullptr);
 }
 
@@ -689,7 +688,7 @@ void TDataBase::addRecord(QWidget* window, const std::string& key)
 {
     bool ok_to_all = false;
     check_record_key(key);
-    ErrorIf(dbfiles_list.empty_files_list(), char_array_to_string(Keywd, MAXKEYWD),
+    ErrorIf(dbfiles_list.empty_files_list(), getKeywd(),
             "No database file chosen to save the record.");
 
     int file_ndx = dbfiles_list.file_to_add_record(window, key, false, ok_to_all);
@@ -703,7 +702,7 @@ void TDataBase::addRecord(QWidget* window, const std::string& key, int& fnum)
 {
     bool ok_to_all = false;
     check_record_key(key);
-    ErrorIf(dbfiles_list.empty_files_list(), char_array_to_string(Keywd, MAXKEYWD),
+    ErrorIf(dbfiles_list.empty_files_list(), getKeywd(),
             "No database file chosen to save the record.");
     int file_ndx;
     if(fnum >= 0) {

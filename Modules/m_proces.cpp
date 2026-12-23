@@ -552,7 +552,7 @@ pe[q].PvR1 = '-';    // AIA on:   KD: temporary for process create
 
 
 // return true if nesessary, recalc base SYSEQ
-bool TProcess::check_input( const char * /*key*/, int /*Level*/ )
+bool TProcess::check_input(const std::string& /*key*/, int /*Level*/ )
 {
     if( !pVisor->ProfileMode )
         return true;

@@ -115,9 +115,9 @@ public:
 
     /// @brief Gets the legacy keyword identifier for backward compatibility.
     /// @return The character array Keywd converted to a safe std::string.
-    std::string getFKeywd() const
+    const std::string& getFKeywd() const
     {
-        return char_array_to_string(Keywd, MAX_FILENAME_LEN);
+        return Keywd;
     }
 
     /// @brief Gets the modern deterministic 64-bit FNV-1a hash of the file.
@@ -173,7 +173,7 @@ public:
 
 protected:
     /// Legacy unique key generated from file_name (kept for backward compatibility)
-    char Keywd[MAX_FILENAME_LEN + 1];
+    std::string Keywd;
 
     /// Modern deterministic FNV-1a 64-bit hash computed from the normalized relative_path
     uint64_t fnv1a_64_hash;

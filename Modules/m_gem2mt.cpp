@@ -728,7 +728,7 @@ if( mtp->PvFDL == S_OFF )
 }
 
 // return true if nesessary, recalc base SYSEQ
-bool TGEM2MT::check_input( const char * /*key*/, int /*Level*/ )
+bool TGEM2MT::check_input(const std::string& /*key*/, int /*Level*/ )
 {
     if( !pVisor->ProfileMode )
         return true;

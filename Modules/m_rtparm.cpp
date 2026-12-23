@@ -298,7 +298,7 @@ void TRTParm::set_def( int q)
 }
 
 // return true if recalc is necessary
-bool TRTParm::check_input( const char *key, int Level )
+bool TRTParm::check_input(const std::string& key, int Level )
 {
     const char *srec;
     time_t tr, tra;
@@ -307,7 +307,7 @@ bool TRTParm::check_input( const char *key, int Level )
     const std::string pkey = rt[RT_REACDC]->makeKey(RT_RTPARM, {
         {RT_RTPARM, 0}, {RT_RTPARM, 1},
         {RT_RTPARM, 2}, {RT_RTPARM, 3}, K_END });
-    srec = key + MAXSYMB+MAXDRGROUP+MAXDCNAME+MAXSYMB;
+    srec = key.c_str() + MAXSYMB+MAXDRGROUP+MAXDCNAME+MAXSYMB;
     if( *srec == SRC_DCOMP )
     {
         TDComp* aDC=   dynamic_cast<TDComp *>(aMod[RT_DCOMP].get());

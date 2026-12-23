@@ -663,7 +663,7 @@ void TDualTh::set_def( int q)
 }
 
 // return true if nesessary, recalc base SYSEQ
-bool TDualTh::check_input( const char * /*key*/, int /*Level*/ )
+bool TDualTh::check_input(const std::string& /*key*/, int /*Level*/ )
 {
      if( !pVisor->ProfileMode )
         return true;

@@ -470,9 +470,9 @@ public:
         lastODjson =lastOD;
     }
 
-    std::string getKeywd() const
+    const std::string& getKeywd() const
     {
-        return char_array_to_string(Keywd, MAXKEYWD);
+        return Keywd;
     }
 
     /**
@@ -919,7 +919,7 @@ public:
 
 protected:
     /// Keyword identifier of the database chain type (zero-initialized)
-    char Keywd[MAXKEYWD]{};
+    std::string Keywd;
 
     /// Record type code associated with this database chain
     unsigned char record_type = 0;

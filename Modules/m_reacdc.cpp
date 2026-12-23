@@ -333,7 +333,7 @@ void TReacDC::set_def( int q)
 }
 
 // return true if nessasary recalc
-bool TReacDC::check_input( const char *key, int Level )
+bool TReacDC::check_input(const std::string& key, int Level )
 {
     time_t tre, tc=0L;
     int q, i;
@@ -1786,7 +1786,7 @@ TReacDC::TryRecInp( const char *key_, time_t& time_s, int q, bool save )
             ErrorIf(db->existsRecord(str), GetName(), " W20RErun: This record alredy exists!");
             pVisor->OpenModule(window(), nRT,0,true);
             std::string str1 = db->UnpackKey();
-            check_input( str1.c_str() );
+            check_input(str1);
             RecBuild( str.c_str() );
             set_string("Remake of new record finished OK. "
                       " It is recommended to re-calculate the data");

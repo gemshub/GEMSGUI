@@ -403,7 +403,7 @@ public:
     void dyn_kill( int i=0) override;
     void dyn_new( int i=0) override;
     void set_def( int i=0) override;
-    bool check_input( const char *key, int level=1 ) override;
+    bool check_input(const std::string& key, int level=1 ) override;
 
     std::string   GetKeyofRecord( const std::string& oldKey, const std::string& strTitle,
                               int keyType ) override;

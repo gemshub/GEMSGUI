@@ -76,7 +76,7 @@ public:
         return contents_changed;
     }
 
-    void SetIcon(const char* icon_file )
+    void SetIcon(const char* icon_file)
     {
         icon_file_path = icon_file;
     }
@@ -91,7 +91,7 @@ public:
     }
 
     size_t keyEditField();
-    void  setKeyEditField(size_t fld)
+    void setKeyEditField(size_t fld)
     {
         start_key_field_edit = fld;
     }
@@ -142,7 +142,7 @@ public:
     }
 
     /// Test input data (necessary recalculations)
-    virtual bool check_input( const char* /*key*/, int /*level*/=1 )
+    virtual bool check_input(const std::string& /*key*/, int /*level*/=1 )
     {
         return false;
     }

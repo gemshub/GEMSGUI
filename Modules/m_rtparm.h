@@ -129,7 +129,7 @@ public:
     void dyn_kill( int i=0) override;
     void dyn_new( int i=0) override;
     void set_def( int i=0) override;
-    bool check_input( const char *key, int level=1 ) override;
+    bool check_input(const std::string& key, int level=1 ) override;
 
     void RecInput( const char *key ) override;
     void MakeQuery() override;
