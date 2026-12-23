@@ -115,6 +115,62 @@ jobs:
           cp "${{ github.workspace }}/Resources/rungems3.bat" "${{ github.workspace }}/${{ steps.strings.outputs.deploy-name }}"
           cp "${{ github.workspace }}/Resources/README-windows.txt" "${{ github.workspace }}/${{ steps.strings.outputs.deploy-name }}/README.txt"
 
+      # A new version of a library can need another DLL: copy all that the package needs, stop if one is not found
+      - name: Copy the DLL files that the package needs
+        shell: cmd
+        run: |
+          call conda activate GEMSGUI || exit /b 1
+          python tools\windows_dlls.py "${{ steps.strings2.outputs.deploy-output-dir }}" "%CONDA_PREFIX%\Library\bin" "%CONDA_PREFIX%" || exit /b 1
+
+      # The tests see only the DLL files of the package and of Windows, not those of conda
+      - name: Start test of the program
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $app = (Resolve-Path "${{ steps.strings2.outputs.deploy-output-dir }}").Path
+          $user = "$env:RUNNER_TEMP\gems-start-test"
+          $env:PATH = "$app\bin;$env:SystemRoot\System32;$env:SystemRoot"
+          $env:QT_PLUGIN_PATH = "$app\lib\qt6\plugins"
+          $env:QT_QPA_PLATFORM_PLUGIN_PATH = "$app\lib\qt6\plugins\platforms"
+          $p = Start-Process "$app\bin\gem-selektor.exe" -ArgumentList "-d", "-u", $user -WorkingDirectory "$app\bin" -PassThru -RedirectStandardOutput start-out.txt -RedirectStandardError start-err.txt
+          $null = $p.Handle   # keeps the exit code readable
+          # the program writes this file after it has read its settings and projects
+          $done = "$user\projects\gemsdbf.conf"
+          for ($i = 0; $i -lt 120 -and -not (Test-Path $done) -and -not $p.HasExited; $i++) { Start-Sleep 1 }
+          $started = Test-Path $done
+          if ($started) { Start-Sleep 10 }   # the main window opens after that
+          $ended = $p.HasExited
+          if ($ended) { $p.WaitForExit(); $code = $p.ExitCode } else { Stop-Process -Id $p.Id -Force; $code = "none" }
+          Get-Content start-out.txt, start-err.txt -Tail 40
+          if (-not $started -or $ended) { Write-Host "::error::GEM-Selektor did not start (settings written: $started, ended by itself: $ended, exit code: $code)"; exit 1 }
+          Write-Host "GEM-Selektor started and kept running"
+          exit 0
+
+      - name: Calculation test without a window
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $app = (Resolve-Path "${{ steps.strings2.outputs.deploy-output-dir }}").Path
+          $user = "$env:RUNNER_TEMP\gems-calc-test"
+          New-Item -ItemType Directory -Force "$user\projects" | Out-Null
+          Copy-Item -Recurse "$app\Resources\projects\CalcDolo" "$user\projects\CalcDolo"
+          $env:PATH = "$app\bin;$env:SystemRoot\System32;$env:SystemRoot"
+          $env:PROCESS_RUN_MODULE = "syseq"
+          $project = "CalcDolo  GEMS3K-test-example                   C"
+          $system = "CalcDolo  :G:CalcColumn:0   :0      :1    :25     :0   :"
+          foreach ($mode in "aia", "aop") {
+            $out = & build\Release\process-run.exe -s $app -u $user $project $system $mode "$env:RUNNER_TEMP\out.tsv" 2>&1 | Out-String
+            $code = $LASTEXITCODE
+            Write-Host $out
+            if ($code -ne 0) { Write-Host "::error::process-run ($mode) ended with exit code $code"; exit 1 }
+            if ($out -notmatch "syseq: pH (\S+) .* G (\S+)") { Write-Host "::error::no result in mode $mode"; exit 1 }
+            $culture = [Globalization.CultureInfo]::InvariantCulture
+            $pH = [double]::Parse($Matches[1], $culture); $G = [double]::Parse($Matches[2], $culture)
+            if ([math]::Abs($pH - 4.6786) -gt 0.001 -or [math]::Abs($G + 5295.7445) -gt 0.001) { Write-Host "::error::wrong result in mode ${mode}: pH $pH, G $G"; exit 1 }
+            Write-Host "$mode OK: pH $pH, G $G"
+          }
+          exit 0
+
       # What this package was built from
       - name: Write build info
         shell: bash
