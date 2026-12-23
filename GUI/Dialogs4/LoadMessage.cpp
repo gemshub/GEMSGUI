@@ -181,7 +181,8 @@ ProcessProgressDialog::ProcessProgressDialog( QWidget* parent, int anRT ):
     connect( calcThread, &QThread::finished, this, [this]() {
         const TError error = calcThread->error;
         calcThread->error.title = "";   // it is shown once
-        const bool cancelled = nRT == RT_PROCES ? TProcess::pm->userCancel : TGEM2MT::pm->userCancel;
+        // a cancelled Process ends with an error that needs no message; a cancelled GEM2MT run has no error
+        const bool cancelled = nRT == RT_PROCES && TProcess::pm->userCancel;
         close();
         if( !error.title.empty() && !cancelled )
         {

@@ -65,7 +65,7 @@ bool TGEM2MT::internalCalc()
     catch(TError& xcpt) {
         calcFinished = true;
         pVisor->CloseMessage();
-        vfMessage(window(), xcpt.title, xcpt.mess);
+        // the message is shown by the caller: the progress dialog or the Calculate command
         gems_logger->error("{}  {}", xcpt.title, xcpt.mess);
         throw;
     }
