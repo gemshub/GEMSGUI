@@ -22,6 +22,8 @@
 #include <QAction>
 #include <QApplication>
 #include "model_tree.h"
+#include "model_w.h"
+#include "cell_text.h"
 #include "units.h"
 #include "m_param.h"
 #include "CalcDialog.h"
@@ -230,7 +232,8 @@ QString TTreeModel::getGOcorr( const QModelIndex& index, int nO, int iN ) const
 
 QString TTreeModel::getObjValue(  int nO, int iN ) const
 {
-    QString res =  QString::fromLatin1( visualizeEmpty(aObj[nO]->GetStringEmpty( iN, 0 )).c_str() );
+    const std::string stored = visualizeEmpty(aObj[nO]->GetStringEmpty( iN, 0 ));
+    QString res =  textFromObject( stored );
 
     if( res == emptiness.c_str() )
     	return  res;
@@ -241,8 +244,8 @@ QString TTreeModel::getObjValue(  int nO, int iN ) const
 // Input
 	case o_musf:
 	case o_musm:
-	     res = res.remove(0, 12);
-		 res = res.left(16);	
+	     // the parts of a record key have a fixed number of bytes
+	     res = stored.size() > 12 ? textFromObject( stored.substr(12, 16) ) : QString();
          break; 		
 // Result	
 	case o_wo_wx:
@@ -267,7 +270,7 @@ QString TTreeModel::getObjValue(  int nO, int iN ) const
 		          //  res = res; // o_wo_wx
 		         break;
 		    default: // molality
-                res =  QString::fromLatin1( visualizeEmpty(aObj[o_wd_ym]->GetStringEmpty( iN, 0 )).c_str() );
+                res =  textFromObject( visualizeEmpty(aObj[o_wd_ym]->GetStringEmpty( iN, 0 )) );
 		         break; /* error in DC class code */
 		 }
 	    break;
@@ -379,12 +382,16 @@ QVariant TTreeModel::data( const QModelIndex& index, int role ) const
    switch( role )
    { case Qt::DisplayRole:
      case Qt::EditRole:
+     case ProgramTextRole:
             {  QString res = "";
                if( nO >= 0)
                {  if( index.column()== 7 )
                      res = getGOcorr( index, nO, iN );
                   else
                      res = getObjValue( /*index,*/ nO, iN );
+                  const int type = aObj[nO]->GetType();
+                  if( role != ProgramTextRole && ( type == D_ || type == F_ ) )
+                     res = shownNumber( res );
                }
                else if( index.column()== 6 && fldsPh.count() > 7 ) // only Input Window
                        res = QString( lineFromIndex(index)->UGval);
@@ -433,7 +440,7 @@ bool TTreeModel::setData( const QModelIndex& index, const QVariant& value, int r
 {
 	int nO, iN, iM;
 
-	if( index.isValid() && ( role == Qt::EditRole ) )
+	if( index.isValid() && ( role == Qt::EditRole || role == ProgramTextRole ) )
 	{
 	   FieldInfo fld = getInfo( index, iN, iM );
 	   nO = fld.nO;
@@ -441,6 +448,12 @@ bool TTreeModel::setData( const QModelIndex& index, const QVariant& value, int r
            if( nO >= 0 )
 	   {
              QString val = QVariant(value).toString();
+             const QString reason = role == Qt::EditRole ? checkCellText( aObj[nO]->GetType(), val ) : QString();
+             if( !reason.isEmpty() )
+             {
+                 showMessageLater( QString("%1: value not changed").arg( aObj[nO]->GetKeywd() ), reason );
+                 return false;
+             }
              std::string txt = val.toStdString();
 	
             if( index.column()== 3 ) // + or - (switch all dcomps with phase)
@@ -593,7 +606,7 @@ void TTreeView::printList( std::fstream& ff )
        	 for( col = 0; col < model()->columnCount( rootIndex() ); col++ ) 
          {
             index = model()->index(row, col, rootIndex() );
-            QString value = model()->data(index).toString();
+            QString value = model()->data(index, ProgramTextRole).toString();   // files have a decimal point
             ff << value.toStdString() << " ";
          }  
          ff << std::endl;
@@ -603,7 +616,7 @@ void TTreeView::printList( std::fstream& ff )
         	 for (col = 0; col < model()->columnCount( childIndex ); col++ ) 
              {
                 index = model()->index(rw, col, childIndex );
-                QString value = model()->data(index).toString();
+                QString value = model()->data(index, ProgramTextRole).toString();   // files have a decimal point
                 ff << value.toStdString() << " ";
              }  
              ff << std::endl;
@@ -932,8 +945,8 @@ void TTreeView::SelectColumn()
                   index = model->index(row, col, parIndex );
                   if( selIndexes.contains( index ) )
                   {
-                      QString res = calc.fun( index.data(Qt::EditRole).toDouble() );
-                      model->setData(index, res, Qt::EditRole);
+                      QString res = calc.fun( index.data(ProgramTextRole).toDouble() );
+                      model->setData(index, res, ProgramTextRole);
                   }
               }
           }

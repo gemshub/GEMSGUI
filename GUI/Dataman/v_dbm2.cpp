@@ -19,6 +19,7 @@
 #include <QJsonObject>
 #include <QJsonArray>
 
+#include "cell_text.h"
 #include "v_dbm.h"
 #include "v_mod.h"
 #include "visor.h"
@@ -597,7 +598,7 @@ void TDataBase::toJsonObject( QJsonObject &obj ) const
         keyObject[ "fl" ] = FldLen(ii);
         auto fld_key = char_array_to_string( FldKey(ii), FldLen(ii) );
         strip(fld_key);
-        keyObject[ "fv" ] = fld_key.c_str();
+        keyObject[ "fv" ] = textFromObject( fld_key );
         keyArray.append(keyObject);
     }
     obj[ "key" ] = keyArray;
@@ -660,10 +661,10 @@ void TDataBase::toJsonObjectNew(QJsonObject &obj, const std::string& project_nam
     for( int ii=0; ii < KeyNumFlds(); ii++) {
         auto fld_key = char_array_to_string( FldKey(ii), FldLen(ii) );
         strip(fld_key);
-        keyArray.append(fld_key.c_str());
+        keyArray.append(textFromObject( fld_key ));
     }
     obj["key"] = keyArray;
-    obj["project"] = project_name.c_str();
+    obj["project"] = textFromObject( project_name );
 
     QJsonObject dodAll;
     for( int no=frstODjson; no<=lastODjson;  no++) {

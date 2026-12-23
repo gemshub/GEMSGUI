@@ -36,6 +36,8 @@
 #include "LegendDialogN.h"
 #include "GraphDialogN.h"
 #include "graph_data.h"
+#include "model_w.h"
+#include "cell_text.h"
 
 namespace jsonui {
 
@@ -131,29 +133,29 @@ void LegendDialog::setChartData()
     ui->pYname->setText( graph->yName.c_str() );
 
     QString str;
-    ui->pX0->setValidator( new QDoubleValidator( ui->pX0 ) );
-    ui->pX0->setText( str.setNum (graph->region[0]) );
+    ui->pX0->setValidator( newNumberValidator( ui->pX0 ) );
+    ui->pX0->setText( shownNumber( str.setNum (graph->region[0]) ) );
 
-    ui->pXn->setValidator( new QDoubleValidator( ui->pXn ) );
-    ui->pXn->setText( str.setNum (graph->region[1]) );
+    ui->pXn->setValidator( newNumberValidator( ui->pXn ) );
+    ui->pXn->setText( shownNumber( str.setNum (graph->region[1]) ) );
 
-    ui->pY0->setValidator( new QDoubleValidator( ui->pY0 ) );
-    ui->pY0->setText( str.setNum (graph->region[2]) );
+    ui->pY0->setValidator( newNumberValidator( ui->pY0 ) );
+    ui->pY0->setText( shownNumber( str.setNum (graph->region[2]) ) );
 
-    ui->pYn->setValidator( new QDoubleValidator( ui->pYn ) );
-    ui->pYn->setText( str.setNum (graph->region[3]) );
+    ui->pYn->setValidator( newNumberValidator( ui->pYn ) );
+    ui->pYn->setText( shownNumber( str.setNum (graph->region[3]) ) );
 
-    ui->pfX0->setValidator( new QDoubleValidator( ui->pfX0 ) );
-    ui->pfX0->setText( str.setNum (graph->part[0]) );
+    ui->pfX0->setValidator( newNumberValidator( ui->pfX0 ) );
+    ui->pfX0->setText( shownNumber( str.setNum (graph->part[0]) ) );
 
-    ui->pfXn->setValidator( new QDoubleValidator( ui->pfXn ) );
-    ui->pfXn->setText( str.setNum (graph->part[1]) );
+    ui->pfXn->setValidator( newNumberValidator( ui->pfXn ) );
+    ui->pfXn->setText( shownNumber( str.setNum (graph->part[1]) ) );
 
-    ui->pfY0->setValidator( new QDoubleValidator( ui->pfY0 ) );
-    ui->pfY0->setText( str.setNum (graph->part[2]) );
+    ui->pfY0->setValidator( newNumberValidator( ui->pfY0 ) );
+    ui->pfY0->setText( shownNumber( str.setNum (graph->part[2]) ) );
 
-    ui->pfYn->setValidator( new QDoubleValidator( ui->pfYn ) );
-    ui->pfYn->setText( str.setNum (graph->part[3]) );
+    ui->pfYn->setValidator( newNumberValidator( ui->pfYn ) );
+    ui->pfYn->setText( shownNumber( str.setNum (graph->part[3]) ) );
 
     backgroundColor = QColor(graph->getRed(), graph->getGreen(), graph->getBlue());
 
@@ -169,15 +171,15 @@ void LegendDialog::setChartData()
 
 bool LegendDialog::applyToDialog()
 {
-    double x0 =  ui->pX0->text().toDouble();
-    double xn =  ui->pXn->text().toDouble();
-    double y0 =  ui->pY0->text().toDouble();
-    double yn =  ui->pYn->text().toDouble();
+    double x0 =  programNumber( ui->pX0->text() ).toDouble();
+    double xn =  programNumber( ui->pXn->text() ).toDouble();
+    double y0 =  programNumber( ui->pY0->text() ).toDouble();
+    double yn =  programNumber( ui->pYn->text() ).toDouble();
 
-    double fx0 =  ui->pfX0->text().toDouble();
-    double fxn =  ui->pfXn->text().toDouble();
-    double fy0 =  ui->pfY0->text().toDouble();
-    double fyn =  ui->pfYn->text().toDouble();
+    double fx0 =  programNumber( ui->pfX0->text() ).toDouble();
+    double fxn =  programNumber( ui->pfXn->text() ).toDouble();
+    double fy0 =  programNumber( ui->pfY0->text() ).toDouble();
+    double fyn =  programNumber( ui->pfYn->text() ).toDouble();
 
     graph->title = ui->pTitle->text().toStdString();
     graph->setGraphType( ui->comboBox1->currentIndex() );

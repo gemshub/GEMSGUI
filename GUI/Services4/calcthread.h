@@ -94,6 +94,10 @@ public:
         {  error = err; }
         catch( TMulti::UserCancelException& /*ex*/ )
         {}
+        catch( const std::exception& err )
+        {  error = TError( "Calculation error", err.what() ); }
+        catch( ... )
+        {  error = TError( "Calculation error", "Unknown error in the calculation" ); }
     }
 
 };
@@ -121,6 +125,10 @@ public:
 	  {  error = err; 	}
       catch( TProcess::UserCancelException& /*ex*/ )
 	  { 	}
+        catch( const std::exception& err )
+        {  error = TError( "Calculation error", err.what() ); }
+        catch( ... )
+        {  error = TError( "Calculation error", "Unknown error in the calculation" ); }
    }
     
 };
@@ -148,6 +156,10 @@ public:
           {  error = err; 	}
           catch( TGEM2MT::UserCancelException& /*ex*/ )
           { 	}
+        catch( const std::exception& err )
+        {  error = TError( "Calculation error", err.what() ); }
+        catch( ... )
+        {  error = TError( "Calculation error", "Unknown error in the calculation" ); }
    }
 
 };

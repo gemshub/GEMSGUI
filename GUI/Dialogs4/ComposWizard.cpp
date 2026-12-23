@@ -20,6 +20,8 @@
 #include "ComposWizard.h"
 #include "GemsMainWindow.h"
 #include "service.h"
+#include "model_w.h"
+#include "cell_text.h"
 
 
 void ComposWizard::CmBack()
@@ -95,8 +97,8 @@ double r2, QWidget* parent):
     else ui->checkBox2_2_2->setChecked( false );
 
     QString str;
-    ui->lineEdit1->setValidator( new QDoubleValidator( ui->lineEdit1 ) );
-    ui->lineEdit1->setText( str.setNum(r2) );
+    ui->lineEdit1->setValidator( newNumberValidator( ui->lineEdit1 ) );
+    ui->lineEdit1->setText( shownNumber( str.setNum(r2) ) );
 
     int ii = ui->comboBox1->findText(QChar(flgs[5]), Qt::MatchStartsWith|Qt::MatchCaseSensitive);
     if( ii >= 0  )
@@ -122,7 +124,7 @@ void   ComposWizard::getSizes( int size[2] )
 
 double   ComposWizard::getR2()
 {
-    double r=ui->lineEdit1->text().toDouble();
+    double r=programNumber( ui->lineEdit1->text() ).toDouble();
 
     if( approximatelyZero(r) && ui->checkBox2_2_2->isChecked() )
         r = 1.;

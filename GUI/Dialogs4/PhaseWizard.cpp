@@ -23,6 +23,8 @@
 #include "GemsMainWindow.h"
 #include "KeyFilter.h"
 #include "service.h"
+#include "model_w.h"
+#include "cell_text.h"
 #include "v_mod.h"
 
 
@@ -199,8 +201,8 @@ QWidget* parent):
 
     ui->spinBox_SurTypes_N->setValue(size[5]);
     QString str;
-    ui->lineEdit_surfArea->setValidator( new QDoubleValidator( ui->lineEdit_surfArea ));
-    ui->lineEdit_surfArea->setText( str.setNum(r2) );
+    ui->lineEdit_surfArea->setValidator( newNumberValidator( ui->lineEdit_surfArea ));
+    ui->lineEdit_surfArea->setText( shownNumber( str.setNum(r2) ) );
 
     // Page 5
     if( flgs[28] == '+' )
@@ -353,7 +355,7 @@ TCStringArray& phase_sel, TCStringArray& lDCr_sel )
 
 double   PhaseWizard::getR2()
 {
-    double r=ui->lineEdit_surfArea->text().toDouble();
+    double r=programNumber( ui->lineEdit_surfArea->text() ).toDouble();
     QString str = ui->SCM_code->currentText();
     if( str[0] != QChar('N') )
         if( approximatelyZero(r) ) r = 1.;

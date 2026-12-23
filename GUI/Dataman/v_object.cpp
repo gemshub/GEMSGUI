@@ -22,6 +22,7 @@
 #include "v_vals_impl.h"
 #include "ms_multi_new.h"
 #include "graph.h"
+#include "cell_text.h"
 #include "GEMS3K/jsonconfig.h"
 
 // Workaround for ilink unresolved external errors in BCBuilderX
@@ -424,8 +425,15 @@ bool TObject::SetString(const char *vbuf, int aN, int aM)
     }
     else
     {
-        if( !pV->SetString(vbuf, ndx(aN,aM)) )
-            return false;
+        try
+        {
+            if( !pV->SetString(vbuf, ndx(aN,aM)) )
+                return false;
+        }
+        catch( const std::logic_error& )   // std::stod: not a number, or outside the range
+        {
+            Error( GetKeywd(), std::string("TObject:W07 '") + vbuf + "' is not a number or is outside the range" );
+        }
     }
 
     if( Type == S_ && IsDynamic() )  // oct 2005
@@ -1020,7 +1028,7 @@ void TObject::toJsonObject( QJsonObject& obj ) const
 
     if( Type == S_ ) // text
     {
-        obj["val"] = (const char*)GetPtr();
+        obj["val"] = textFromObject( GetString(0,0) );
     }
     else
     {
@@ -1037,7 +1045,7 @@ void TObject::toJsonObject( QJsonObject& obj ) const
                     else {
                         auto str_val = GetString(i,j);
                         //strip(str_val);
-                        valArray.append( str_val.c_str() );
+                        valArray.append( textFromObject( str_val ) );
                     }
                 }
             }
@@ -1157,7 +1165,7 @@ QJsonValue TObject::toJsonValue() const
     }
 
     if( Type == S_ ) { // text
-        return QJsonValue((const char*)GetPtr());
+        return QJsonValue(textFromObject( GetString(0,0) ));
     }
     else if( !IsDynamic() && N==1 && M==1 ) {
         if( IsEmpty(0,0)) {
@@ -1168,7 +1176,7 @@ QJsonValue TObject::toJsonValue() const
                 return QJsonValue(Get(0,0));
             }
             else {
-                return QJsonValue(GetString(0,0).c_str());
+                return QJsonValue(textFromObject( GetString(0,0) ));
             }
         }
     }
@@ -1187,7 +1195,7 @@ QJsonValue TObject::toJsonValue() const
                     else {
                         auto str_val = GetString(i,j);
                         //strip(str_val);
-                        valArray.append(str_val.c_str());
+                        valArray.append(textFromObject( str_val ));
                     }
                 }
             }

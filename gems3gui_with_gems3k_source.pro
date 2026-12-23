@@ -100,7 +100,11 @@ OBJECTS_DIR       = obj
 
 contains(DEFINES, USE_GEMS3K_SOURCE) {
     message("USE_GEMS3K_SOURCE is defined")
-    GEMS3K_CPP     =  ../GEMS3K/GEMS3K
+    # The GEMS3K source folder: next to this repository, or another one with the qmake argument
+    #     GEMS3K_SOURCE=/path/to/GEMS3K
+    isEmpty(GEMS3K_SOURCE): GEMS3K_SOURCE = ../GEMS3K
+    message("GEMS3K source: $$GEMS3K_SOURCE")
+    GEMS3K_CPP     =  $$GEMS3K_SOURCE/GEMS3K
     GEMS3K_H       =  $$GEMS3K_CPP
     DEPENDPATH     += $$GEMS3K_H
     INCLUDEPATH    += $$GEMS3K_H

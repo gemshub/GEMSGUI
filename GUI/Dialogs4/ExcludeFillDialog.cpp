@@ -24,6 +24,8 @@
 #include "ExcludeFillDialog.h"
 #include "GemsMainWindow.h"
 #include "service.h"
+#include "model_w.h"
+#include "cell_text.h"
 
 
 ExcludeFillDialog::ExcludeFillDialog(QWidget* win, const char* caption,
@@ -76,10 +78,10 @@ ExcludeFillDialog::ExcludeFillDialog(QWidget* win, const char* caption,
     editBox->addWidget( label1 );
 
     LineEdit = new QLineEdit( this );
-    LineEdit->setValidator( new QDoubleValidator( LineEdit ) );
+    LineEdit->setValidator( newNumberValidator( LineEdit ) );
     // vstr_buf(200);  sprintf( buf, "%g", fill_data ); LineEdit->setText( trUtf8( buf.p ) );
     QString str;
-    LineEdit->setText( str.setNum( fill_data, 'g' ));
+    LineEdit->setText( shownNumber( str.setNum( fill_data, 'g' ) ));
     editBox->addWidget( LineEdit );
     labelsBox->addLayout(editBox);
 
@@ -192,7 +194,7 @@ std::vector<bool> ExcludeFillDialog::getFillType()
 
 double ExcludeFillDialog::getFillValue()
 {
-    double dat = LineEdit->text().toDouble();
+    double dat = programNumber( LineEdit->text() ).toDouble();
     return dat;
 }
 

@@ -22,6 +22,8 @@
 #include "m_param.h"
 #include "m_proces.h"
 #include "service.h"
+#include "model_w.h"
+#include "cell_text.h"
 
 
 void ProcessWizard::CmBack()
@@ -175,90 +177,90 @@ const char* aXname, const char* aYname, QWidget* parent):
 
     // iP
     item = new QTableWidgetItem();
-    item->setText( QString::number (  tabDoubl[0], 'g', 5 ));
+    item->setText( shownNumber( QString::number (  tabDoubl[0], 'g', 5 ) ) );
     ui->tIters->setItem(0, 2, item);
     item = new QTableWidgetItem();
-    item->setText( QString::number (  tabDoubl[1], 'g', 5 ));
+    item->setText( shownNumber( QString::number (  tabDoubl[1], 'g', 5 ) ) );
     ui->tIters->setItem(1, 2, item);
     item = new QTableWidgetItem();
-    item->setText( QString::number (  tabDoubl[2], 'g', 5 ));
+    item->setText( shownNumber( QString::number (  tabDoubl[2], 'g', 5 ) ) );
     ui->tIters->setItem(2, 2, item);
 
     // iTC
     item = new QTableWidgetItem();
-    item->setText( QString::number (  tabDoubl[3], 'g', 5 ));
+    item->setText( shownNumber( QString::number (  tabDoubl[3], 'g', 5 ) ) );
     ui->tIters->setItem(0, 3, item);
     item = new QTableWidgetItem();
-    item->setText( QString::number (  tabDoubl[4], 'g', 5 ));
+    item->setText( shownNumber( QString::number (  tabDoubl[4], 'g', 5 ) ) );
     ui->tIters->setItem(1, 3, item);
     item = new QTableWidgetItem();
-    item->setText( QString::number (  tabDoubl[5], 'g', 5 ));
+    item->setText( shownNumber( QString::number (  tabDoubl[5], 'g', 5 ) ) );
     ui->tIters->setItem(2, 3, item);
 
     // iV
     item = new QTableWidgetItem();
-    item->setText( QString::number (  tabDoubl[6], 'g', 5 ));
+    item->setText( shownNumber( QString::number (  tabDoubl[6], 'g', 5 ) ) );
     ui->tIters->setItem(0, 1, item);
     item = new QTableWidgetItem();
-    item->setText( QString::number (  tabDoubl[7], 'g', 5 ));
+    item->setText( shownNumber( QString::number (  tabDoubl[7], 'g', 5 ) ) );
     ui->tIters->setItem(1, 1, item);
     item = new QTableWidgetItem();
-    item->setText( QString::number (  tabDoubl[8], 'g', 5 ));
+    item->setText( shownNumber( QString::number (  tabDoubl[8], 'g', 5 ) ) );
     ui->tIters->setItem(2, 1, item);
 
     // iTau
     item = new QTableWidgetItem();
-    item->setText( QString::number (  tabDoubl[9], 'g', 5 ));
+    item->setText( shownNumber( QString::number (  tabDoubl[9], 'g', 5 ) ) );
     ui->tIters->setItem(0, 5, item);
     item = new QTableWidgetItem();
-    item->setText( QString::number (  tabDoubl[10], 'g', 5 ));
+    item->setText( shownNumber( QString::number (  tabDoubl[10], 'g', 5 ) ) );
     ui->tIters->setItem(1, 5, item);
     item = new QTableWidgetItem();
-    item->setText( QString::number (  tabDoubl[11], 'g', 5 ));
+    item->setText( shownNumber( QString::number (  tabDoubl[11], 'g', 5 ) ) );
     ui->tIters->setItem(2, 5, item);
 
     // ipXi
     item = new QTableWidgetItem();
-    item->setText( QString::number (  tabDoubl[12], 'g', 5 ));
+    item->setText( shownNumber( QString::number (  tabDoubl[12], 'g', 5 ) ) );
     ui->tIters->setItem(0, 6, item);
     item = new QTableWidgetItem();
-    item->setText( QString::number (  tabDoubl[13], 'g', 5 ));
+    item->setText( shownNumber( QString::number (  tabDoubl[13], 'g', 5 ) ) );
     ui->tIters->setItem(1, 6, item);
     item = new QTableWidgetItem();
-    item->setText( QString::number (  tabDoubl[14], 'g', 5 ));
+    item->setText( shownNumber( QString::number (  tabDoubl[14], 'g', 5 ) ) );
     ui->tIters->setItem(2, 6, item);
 
     // iNu
     item = new QTableWidgetItem();
-    item->setText( QString::number (  tabDoubl[15], 'g', 5 ));
+    item->setText( shownNumber( QString::number (  tabDoubl[15], 'g', 5 ) ) );
     ui->tIters->setItem(0, 7, item);
     item = new QTableWidgetItem();
-    item->setText( QString::number (  tabDoubl[16], 'g', 5 ));
+    item->setText( shownNumber( QString::number (  tabDoubl[16], 'g', 5 ) ) );
     ui->tIters->setItem(1, 7, item);
     item = new QTableWidgetItem();
-    item->setText( QString::number (  tabDoubl[17], 'g', 5 ));
+    item->setText( shownNumber( QString::number (  tabDoubl[17], 'g', 5 ) ) );
     ui->tIters->setItem(2, 7, item);
 
     // iPh
     item = new QTableWidgetItem();
-    item->setText( QString::number (  tabDoubl[18], 'g', 5 ));
+    item->setText( shownNumber( QString::number (  tabDoubl[18], 'g', 5 ) ) );
     ui->tIters->setItem(0, 8, item);
     item = new QTableWidgetItem();
-    item->setText( QString::number (  tabDoubl[19], 'g', 5 ));
+    item->setText( shownNumber( QString::number (  tabDoubl[19], 'g', 5 ) ) );
     ui->tIters->setItem(1, 8, item);
     item = new QTableWidgetItem();
-    item->setText( QString::number (  tabDoubl[20], 'g', 5 ));
+    item->setText( shownNumber( QString::number (  tabDoubl[20], 'g', 5 ) ) );
     ui->tIters->setItem(2, 8, item);
 
     // ipe
     item = new QTableWidgetItem();
-    item->setText( QString::number (  tabDoubl[21], 'g', 5 ));
+    item->setText( shownNumber( QString::number (  tabDoubl[21], 'g', 5 ) ) );
     ui->tIters->setItem(0, 9, item);
     item = new QTableWidgetItem();
-    item->setText( QString::number (  tabDoubl[22], 'g', 5 ));
+    item->setText( shownNumber( QString::number (  tabDoubl[22], 'g', 5 ) ) );
     ui->tIters->setItem(1, 9, item);
     item = new QTableWidgetItem();
-    item->setText( QString::number (  tabDoubl[23], 'g', 5 ));
+    item->setText( shownNumber( QString::number (  tabDoubl[23], 'g', 5 ) ) );
     ui->tIters->setItem(2, 9, item);
 
     for(int row=0; row<3; row++)
@@ -377,30 +379,30 @@ void   ProcessWizard::getTable( short tabInt[6], double dbl[24] )
     tabInt[4] = ui->tIters->item(1,4)->data(Qt::DisplayRole).value<short>();
     tabInt[5] = ui->tIters->item(2,4)->data(Qt::DisplayRole).value<short>();
 
-    dbl[0] = ui->tIters->item(0,2)->data(Qt::DisplayRole).toDouble();
-    dbl[1] = ui->tIters->item(1,2)->data(Qt::DisplayRole).toDouble();
-    dbl[2] = ui->tIters->item(2,2)->data(Qt::DisplayRole).toDouble();
-    dbl[3] = ui->tIters->item(0,3)->data(Qt::DisplayRole).toDouble();
-    dbl[4] = ui->tIters->item(1,3)->data(Qt::DisplayRole).toDouble();
-    dbl[5] = ui->tIters->item(2,3)->data(Qt::DisplayRole).toDouble();
-    dbl[6] = ui->tIters->item(0,1)->data(Qt::DisplayRole).toDouble();
-    dbl[7] = ui->tIters->item(1,1)->data(Qt::DisplayRole).toDouble();
-    dbl[8] = ui->tIters->item(2,1)->data(Qt::DisplayRole).toDouble();
-    dbl[9] = ui->tIters->item(0,5)->data(Qt::DisplayRole).toDouble();
-    dbl[10] = ui->tIters->item(1,5)->data(Qt::DisplayRole).toDouble();
-    dbl[11] = ui->tIters->item(2,5)->data(Qt::DisplayRole).toDouble();
-    dbl[12] = ui->tIters->item(0,6)->data(Qt::DisplayRole).toDouble();
-    dbl[13] = ui->tIters->item(1,6)->data(Qt::DisplayRole).toDouble();
-    dbl[14] = ui->tIters->item(2,6)->data(Qt::DisplayRole).toDouble();
-    dbl[15] = ui->tIters->item(0,7)->data(Qt::DisplayRole).toDouble();
-    dbl[16] = ui->tIters->item(1,7)->data(Qt::DisplayRole).toDouble();
-    dbl[17] = ui->tIters->item(2,7)->data(Qt::DisplayRole).toDouble();
-    dbl[18] = ui->tIters->item(0,8)->data(Qt::DisplayRole).toDouble();
-    dbl[19] = ui->tIters->item(1,8)->data(Qt::DisplayRole).toDouble();
-    dbl[20] = ui->tIters->item(2,8)->data(Qt::DisplayRole).toDouble();
-    dbl[21] = ui->tIters->item(0,9)->data(Qt::DisplayRole).toDouble();
-    dbl[22] = ui->tIters->item(1,9)->data(Qt::DisplayRole).toDouble();
-    dbl[23] = ui->tIters->item(2,9)->data(Qt::DisplayRole).toDouble();
+    dbl[0] = programNumber( ui->tIters->item(0,2)->text() ).toDouble();
+    dbl[1] = programNumber( ui->tIters->item(1,2)->text() ).toDouble();
+    dbl[2] = programNumber( ui->tIters->item(2,2)->text() ).toDouble();
+    dbl[3] = programNumber( ui->tIters->item(0,3)->text() ).toDouble();
+    dbl[4] = programNumber( ui->tIters->item(1,3)->text() ).toDouble();
+    dbl[5] = programNumber( ui->tIters->item(2,3)->text() ).toDouble();
+    dbl[6] = programNumber( ui->tIters->item(0,1)->text() ).toDouble();
+    dbl[7] = programNumber( ui->tIters->item(1,1)->text() ).toDouble();
+    dbl[8] = programNumber( ui->tIters->item(2,1)->text() ).toDouble();
+    dbl[9] = programNumber( ui->tIters->item(0,5)->text() ).toDouble();
+    dbl[10] = programNumber( ui->tIters->item(1,5)->text() ).toDouble();
+    dbl[11] = programNumber( ui->tIters->item(2,5)->text() ).toDouble();
+    dbl[12] = programNumber( ui->tIters->item(0,6)->text() ).toDouble();
+    dbl[13] = programNumber( ui->tIters->item(1,6)->text() ).toDouble();
+    dbl[14] = programNumber( ui->tIters->item(2,6)->text() ).toDouble();
+    dbl[15] = programNumber( ui->tIters->item(0,7)->text() ).toDouble();
+    dbl[16] = programNumber( ui->tIters->item(1,7)->text() ).toDouble();
+    dbl[17] = programNumber( ui->tIters->item(2,7)->text() ).toDouble();
+    dbl[18] = programNumber( ui->tIters->item(0,8)->text() ).toDouble();
+    dbl[19] = programNumber( ui->tIters->item(1,8)->text() ).toDouble();
+    dbl[20] = programNumber( ui->tIters->item(2,8)->text() ).toDouble();
+    dbl[21] = programNumber( ui->tIters->item(0,9)->text() ).toDouble();
+    dbl[22] = programNumber( ui->tIters->item(1,9)->text() ).toDouble();
+    dbl[23] = programNumber( ui->tIters->item(2,9)->text() ).toDouble();
 }
 
 
@@ -765,13 +767,13 @@ int  ProcessWizard::getNPV( char type, int subtype)   // get number of points
             }
         }   // foolproof
         ui->tIters->item(2, 0)->setText( QString::number( 0 ));  // set iTm[2] to 0
-        ui->tIters->item(2, 1)->setText( QString::number( 0., 'g', 5 ));  // set iV[2] to 0
+        ui->tIters->item(2, 1)->setText( shownNumber( QString::number( 0., 'g', 5 ) ) );  // set iV[2] to 0
         ui->tIters->item(2, 4)->setText( QString::number( 0 ));  // set iNv[2] to 0
-        ui->tIters->item(2, 5)->setText( QString::number( 0., 'g', 5 ));  // set iTau[2] to 0
-        ui->tIters->item(2, 6)->setText( QString::number( 0., 'g', 5 ));  // set ipXi[2] to 0
-        ui->tIters->item(2, 7)->setText( QString::number( 0., 'g', 5 ));  // set iNu[2] to 0
-        ui->tIters->item(2, 8)->setText( QString::number( 0., 'g', 5 ));  // set ipH[2] to 0
-        ui->tIters->item(2, 9)->setText( QString::number( 0., 'g', 5 ));  // set ipe[2] to 0
+        ui->tIters->item(2, 5)->setText( shownNumber( QString::number( 0., 'g', 5 ) ) );  // set iTau[2] to 0
+        ui->tIters->item(2, 6)->setText( shownNumber( QString::number( 0., 'g', 5 ) ) );  // set ipXi[2] to 0
+        ui->tIters->item(2, 7)->setText( shownNumber( QString::number( 0., 'g', 5 ) ) );  // set iNu[2] to 0
+        ui->tIters->item(2, 8)->setText( shownNumber( QString::number( 0., 'g', 5 ) ) );  // set ipH[2] to 0
+        ui->tIters->item(2, 9)->setText( shownNumber( QString::number( 0., 'g', 5 ) ) );  // set ipe[2] to 0
         break;
     case P_SEQUENT:
         if(subtype == 0 || subtype==1)
@@ -831,21 +833,21 @@ int  ProcessWizard::getNPV( char type, int subtype)   // get number of points
             i2 = ui->tIters->item(0, 0)->data(Qt::DisplayRole).toInt(); // get iTm[0]
             ui->tIters->item(1, 0)->setText( QString::number( i2+ret ));  // set iTm[1]
         }
-        ui->tIters->item(2, 1)->setText( QString::number( 0., 'g', 3 ));  // set iV[2] to 0
-        ui->tIters->item(2, 2)->setText( QString::number( 0., 'g', 3 ));  // set iV[2] to 0
-        ui->tIters->item(2, 3)->setText( QString::number( 0., 'g', 3 ));  // set iV[2] to 0
+        ui->tIters->item(2, 1)->setText( shownNumber( QString::number( 0., 'g', 3 ) ) );  // set iV[2] to 0
+        ui->tIters->item(2, 2)->setText( shownNumber( QString::number( 0., 'g', 3 ) ) );  // set iV[2] to 0
+        ui->tIters->item(2, 3)->setText( shownNumber( QString::number( 0., 'g', 3 ) ) );  // set iV[2] to 0
         ui->tIters->item(2, 4)->setText( QString::number( 0 ));  // set iNv[2] to 0
-        ui->tIters->item(2, 5)->setText( QString::number( 0., 'g', 3 ));  // set iTau[2] to 0
-        ui->tIters->item(2, 7)->setText( QString::number( 0., 'g', 3 ));  // set iNu[2] to 0
-        ui->tIters->item(2, 8)->setText( QString::number( 0., 'g', 3 ));  // set ipH[2] to 0
-        ui->tIters->item(2, 9)->setText( QString::number( 0., 'g', 3 ));  // set ipe[2] to 0
+        ui->tIters->item(2, 5)->setText( shownNumber( QString::number( 0., 'g', 3 ) ) );  // set iTau[2] to 0
+        ui->tIters->item(2, 7)->setText( shownNumber( QString::number( 0., 'g', 3 ) ) );  // set iNu[2] to 0
+        ui->tIters->item(2, 8)->setText( shownNumber( QString::number( 0., 'g', 3 ) ) );  // set ipH[2] to 0
+        ui->tIters->item(2, 9)->setText( shownNumber( QString::number( 0., 'g', 3 ) ) );  // set ipe[2] to 0
         break;
     case P_INV_TITR:
         if( subtype == 0 )
         {
             i1 = getNPoints( 7 ); // iNu
             if( i1 == -1 )
-                ui->tIters->item(1, 7)->setText( QString::number( 0.01, 'g', 3 ));  // set iNu[1] to 0.01
+                ui->tIters->item(1, 7)->setText( shownNumber( QString::number( 0.01, 'g', 3 ) ) );  // set iNu[1] to 0.01
             i2 = getNPoints( 6 ); // ipXi
             if( i2 == -1 )
             {
@@ -863,13 +865,13 @@ int  ProcessWizard::getNPV( char type, int subtype)   // get number of points
                 //                    ui->tIters->item(2, 8)->setText( QString::number( 0.25, 'g', 3 ));  // set ipH[2] to 0.1
                 ret = 33;
             }
-            ui->tIters->item(2, 9)->setText( QString::number( 0., 'g', 3 ));  // set ipe[2] to 0
+            ui->tIters->item(2, 9)->setText( shownNumber( QString::number( 0., 'g', 3 ) ) );  // set ipe[2] to 0
         }
         if( subtype == 1 )
         {
             i1 = getNPoints( 7 ); // iNu
             if( i1 == -1 )
-                ui->tIters->item(1, 7)->setText( QString::number( 0.01, 'g', 3 ));  // set iNu[1] to 0.01
+                ui->tIters->item(1, 7)->setText( shownNumber( QString::number( 0.01, 'g', 3 ) ) );  // set iNu[1] to 0.01
             i2 = getNPoints( 6 ); // ipXi
             if( i2 == -1 )
             {
@@ -887,7 +889,7 @@ int  ProcessWizard::getNPV( char type, int subtype)   // get number of points
                 //                    ui->tIters->item(2, 9)->setText( QString::number( 0.2, 'g', 3 ));  // set ipe[2] to 0.2
                 ret = 51;
             }
-            ui->tIters->item(2, 8)->setText( QString::number( 0., 'g', 3 ));  // set ipH[2] to 0
+            ui->tIters->item(2, 8)->setText( shownNumber( QString::number( 0., 'g', 3 ) ) );  // set ipH[2] to 0
         }
         i1 = getNPoints( 0 ); // iTm
         if( i1 < ret )
@@ -896,12 +898,12 @@ int  ProcessWizard::getNPV( char type, int subtype)   // get number of points
             i2 = ui->tIters->item(0, 0)->data(Qt::DisplayRole).toInt(); // get iTm[0]
             ui->tIters->item(1, 0)->setText( QString::number( i2+ret ));  // set iTm[1]
         }
-        ui->tIters->item(2, 1)->setText( QString::number( 0., 'g', 3 ));  // set iV[2] to 0
-        ui->tIters->item(2, 2)->setText( QString::number( 0., 'g', 3 ));  // set iP[2] to 0
-        ui->tIters->item(2, 3)->setText( QString::number( 0., 'g', 3 ));  // set iTC[2] to 0
+        ui->tIters->item(2, 1)->setText( shownNumber( QString::number( 0., 'g', 3 ) ) );  // set iV[2] to 0
+        ui->tIters->item(2, 2)->setText( shownNumber( QString::number( 0., 'g', 3 ) ) );  // set iP[2] to 0
+        ui->tIters->item(2, 3)->setText( shownNumber( QString::number( 0., 'g', 3 ) ) );  // set iTC[2] to 0
         ui->tIters->item(2, 4)->setText( QString::number( 0 ));  // set iNv[2] to 0
-        ui->tIters->item(2, 5)->setText( QString::number( 0., 'g', 3 ));  // set iTau[2] to 0
-        ui->tIters->item(2, 7)->setText( QString::number( 0., 'g', 3 ));  // set iNu[2] to 0
+        ui->tIters->item(2, 5)->setText( shownNumber( QString::number( 0., 'g', 3 ) ) );  // set iTau[2] to 0
+        ui->tIters->item(2, 7)->setText( shownNumber( QString::number( 0., 'g', 3 ) ) );  // set iNu[2] to 0
         break;
     case P_TITRSING:
         if( subtype == 0 )
@@ -911,27 +913,27 @@ int  ProcessWizard::getNPV( char type, int subtype)   // get number of points
             if( i1 == 1 )
             {
                 setIterColumn( 7, 0.001, 1., 0. );
-                ui->tIters->item(0, 7)->setText( QString::number( 0.001, 'g', 3 ));  // set iNu[0] to 0.01
-                ui->tIters->item(1, 7)->setText( QString::number( 1, 'g', 3 ));  // set iNu[1] to 1
-                ui->tIters->item(2, 7)->setText( QString::number( 0, 'g', 3 ));  // set iNu[2] to 0
+                ui->tIters->item(0, 7)->setText( shownNumber( QString::number( 0.001, 'g', 3 ) ) );  // set iNu[0] to 0.01
+                ui->tIters->item(1, 7)->setText( shownNumber( QString::number( 1, 'g', 3 ) ) );  // set iNu[1] to 1
+                ui->tIters->item(2, 7)->setText( shownNumber( QString::number( 0, 'g', 3 ) ) );  // set iNu[2] to 0
             }
             i2 = isUndefined( 8 ); // ipH
             if( i2 == 1 )
             {
                 setIterColumn( 8, 7., 0., 0.01 );
-                ui->tIters->item(0, 8)->setText( QString::number( 7., 'g', 3 ));  // set ipH[0] to 7
-                ui->tIters->item(1, 8)->setText( QString::number( 0, 'g', 3 ));  // set ipH[1] to 0
-                ui->tIters->item(2, 8)->setText( QString::number( 0.01, 'g', 3 ));  // set ipH[2] to 0.01
+                ui->tIters->item(0, 8)->setText( shownNumber( QString::number( 7., 'g', 3 ) ) );  // set ipH[0] to 7
+                ui->tIters->item(1, 8)->setText( shownNumber( QString::number( 0, 'g', 3 ) ) );  // set ipH[1] to 0
+                ui->tIters->item(2, 8)->setText( shownNumber( QString::number( 0.01, 'g', 3 ) ) );  // set ipH[2] to 0.01
             }
             ui->tIters->item(2, 0)->setText( QString::number( 0 ));  // set iTm[2] to 0
-            ui->tIters->item(2, 1)->setText( QString::number( 0., 'g', 3 ));  // set iV[2] to 0
-            ui->tIters->item(2, 2)->setText( QString::number( 0., 'g', 3 ));  // set iP[2] to 0
-            ui->tIters->item(2, 3)->setText( QString::number( 0., 'g', 3 ));  // set iTC[2] to 0
+            ui->tIters->item(2, 1)->setText( shownNumber( QString::number( 0., 'g', 3 ) ) );  // set iV[2] to 0
+            ui->tIters->item(2, 2)->setText( shownNumber( QString::number( 0., 'g', 3 ) ) );  // set iP[2] to 0
+            ui->tIters->item(2, 3)->setText( shownNumber( QString::number( 0., 'g', 3 ) ) );  // set iTC[2] to 0
             ui->tIters->item(2, 4)->setText( QString::number( 0 ));  // set iNv[2] to 0
-            ui->tIters->item(2, 5)->setText( QString::number( 0., 'g', 3 ));  // set iTau[2] to 0
-            ui->tIters->item(2, 6)->setText( QString::number( 0., 'g', 3 ));  // set ipXi[2] to 0
-            ui->tIters->item(2, 7)->setText( QString::number( 0., 'g', 3 ));  // set iNu[2] to 0
-            ui->tIters->item(2, 9)->setText( QString::number( 0., 'g', 3 ));  // set ipe[2] to 0
+            ui->tIters->item(2, 5)->setText( shownNumber( QString::number( 0., 'g', 3 ) ) );  // set iTau[2] to 0
+            ui->tIters->item(2, 6)->setText( shownNumber( QString::number( 0., 'g', 3 ) ) );  // set ipXi[2] to 0
+            ui->tIters->item(2, 7)->setText( shownNumber( QString::number( 0., 'g', 3 ) ) );  // set iNu[2] to 0
+            ui->tIters->item(2, 9)->setText( shownNumber( QString::number( 0., 'g', 3 ) ) );  // set ipe[2] to 0
         }
         // To be done
         break;
@@ -1235,12 +1237,12 @@ void  ProcessWizard::setCalcScript( char type, int subtype )   // get process sc
         }
         double from, until;
         int iNu = 0, ipe = 0;
-        from = ui->tIters->item(0,7)->data(Qt::DisplayRole).toDouble();
-        until = ui->tIters->item(1,7)->data(Qt::DisplayRole).toDouble();
+        from = programNumber( ui->tIters->item(0,7)->text() ).toDouble();
+        until = programNumber( ui->tIters->item(1,7)->text() ).toDouble();
         if( fabs(from)>1e-30 ||  fabs(until)>1e-30 )
             iNu = 1;
-        from = ui->tIters->item(0,6)->data(Qt::DisplayRole).toDouble();
-        until = ui->tIters->item(1,6)->data(Qt::DisplayRole).toDouble();
+        from = programNumber( ui->tIters->item(0,6)->text() ).toDouble();
+        until = programNumber( ui->tIters->item(1,6)->text() ).toDouble();
         if( fabs(from)>1e-30 ||  fabs(until)>1e-30 )
             ipe = 1;
 
@@ -1819,9 +1821,9 @@ int  ProcessWizard::getNPoints( int col )
     double from, until, step;
     long int nP = 1;
 
-    from = ui->tIters->item(0,col)->data(Qt::DisplayRole).toDouble();
-    until = ui->tIters->item(1,col)->data(Qt::DisplayRole).toDouble();
-    step = ui->tIters->item(2,col)->data(Qt::DisplayRole).toDouble();
+    from = programNumber( ui->tIters->item(0,col)->text() ).toDouble();
+    until = programNumber( ui->tIters->item(1,col)->text() ).toDouble();
+    step = programNumber( ui->tIters->item(2,col)->text() ).toDouble();
 
     if( fabs(step) < 1e-30 )
     {
@@ -1851,9 +1853,9 @@ int  ProcessWizard::isUndefined( int col )
 {
     double from, until, step;
 
-    from = ui->tIters->item(0,col)->data(Qt::DisplayRole).toDouble();
-    until = ui->tIters->item(1,col)->data(Qt::DisplayRole).toDouble();
-    step = ui->tIters->item(2,col)->data(Qt::DisplayRole).toDouble();
+    from = programNumber( ui->tIters->item(0,col)->text() ).toDouble();
+    until = programNumber( ui->tIters->item(1,col)->text() ).toDouble();
+    step = programNumber( ui->tIters->item(2,col)->text() ).toDouble();
 
     if( fabs(from) < 1e-30 && fabs(until) < 1e-30 && fabs(step) < 1e-30  )
         return 1;
@@ -1865,9 +1867,9 @@ int  ProcessWizard::isUndefined( int col )
 // set default data to column col
 void  ProcessWizard::setIterColumn( int col, double from, double until, double step )
 {
-    ui->tIters->item(0,col)->setText( QString::number (  from, 'g', 5 ));
-    ui->tIters->item(1,col)->setText( QString::number (  until, 'g', 5 ));
-    ui->tIters->item(2,col)->setText( QString::number (  step, 'g', 5 ));
+    ui->tIters->item(0,col)->setText( shownNumber( QString::number (  from, 'g', 5 ) ) );
+    ui->tIters->item(1,col)->setText( shownNumber( QString::number (  until, 'g', 5 ) ) );
+    ui->tIters->item(2,col)->setText( shownNumber( QString::number (  step, 'g', 5 ) ) );
     tItersChanged = true;
 }
 

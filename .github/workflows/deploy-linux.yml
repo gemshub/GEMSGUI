@@ -5,6 +5,7 @@ on:
       - test_prerelease
       - project_err1
       - develop_gems3kv5
+      - next-release
   release:
     types:
       - published
@@ -124,6 +125,13 @@ jobs:
           rm -f ${{ github.workspace }}/${{ steps.strings.outputs.deploy-name }}/Gems3-app/lib/librt.so.1
           rm -f ${{ github.workspace }}/${{ steps.strings.outputs.deploy-name }}/Gems3-app/lib/libpthread.so.0
           
+      # The conda environment is hidden, so the program has only the libraries of the package and of the system
+      - name: Start test of the program
+        timeout-minutes: 5
+        run: |
+          command -v xvfb-run > /dev/null || { sudo apt-get update && sudo apt-get install -y xvfb; }
+          xvfb-run -a tools/start_test.sh "${{ steps.strings2.outputs.deploy-output-dir }}/bin/gem-selektor" "$HOME/miniconda3/envs/GEMSGUI"
+
       - name: Create zip archive for GitHub release
         run: |
           cd ${{ github.workspace }}
@@ -152,17 +160,20 @@ jobs:
           name: gems3k-${{ steps.strings.outputs.deploy-name }}${{ steps.branch.outputs.suffix }}
           path: ${{ github.workspace }}/export-${{ steps.strings.outputs.deploy-name }}
 
-      - name: Upload release asset
+      # a release asset must be a file, not a directory
+      - name: Create zip archive of the export
+        if: github.event_name == 'release' && github.event.action == 'published'
+        run: |
+          cd ${{ github.workspace }}/export-${{ steps.strings.outputs.deploy-name }}
+          zip -y -r ${{ github.workspace }}/gems3k-${{ steps.strings.outputs.deploy-name }}.zip .
+
+      - name: Upload export release asset
         if: github.event_name == 'release' && github.event.action == 'published'
         uses: actions/upload-release-asset@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           upload_url: ${{ github.event.release.upload_url }}
-          asset_path: ${{ github.workspace }}/export-${{ steps.strings.outputs.deploy-name }}
-          asset_name: gems3k-${{ steps.strings.outputs.deploy-name }}
+          asset_path: ${{ github.workspace }}/gems3k-${{ steps.strings.outputs.deploy-name }}.zip
+          asset_name: gems3k-${{ steps.strings.outputs.deploy-name }}.zip
           asset_content_type: application/zip
-
-
-
-

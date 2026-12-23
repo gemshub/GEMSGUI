@@ -8,6 +8,7 @@ HEADERS += $$SERVICES4_H/calcthread.h \
            $$SERVICES4_H/graph_window.h \
            $$SERVICES4_H/page_f.h \
            $$SERVICES4_H/model_w.h \
+           $$SERVICES4_H/cell_text.h \
            $$SERVICES4_H/model_tree.h \
            $$SERVICES4_H/page_w.h \
            $$SERVICES4_H/module_w.h

@@ -27,6 +27,7 @@
 #include "CalcDialog.h"
 #include "m_param.h"
 #include "service.h"
+#include "cell_text.h"
 
 
 InputSystemDialog::InputSystemDialog( QWidget* parent, const char* pkey,
@@ -274,7 +275,7 @@ void InputSystemDialog::tablEdited( int row, int column )
     switch( column )
     {
     case 2:
-        tbData[row].val =  recTable->item(row, column)->data(Qt::EditRole).toDouble();
+        tbData[row].val =  programNumber( recTable->item(row, column)->text() ).toDouble();
         break;
     case 3:
         tbData[row].unit = recTable->item(row, column)->text().toStdString()[0];
@@ -410,7 +411,7 @@ void InputSystemDialog::tableShowRow( int row )
     recTable->setItem(row, 1, _item2);
 
     QTableWidgetItem *_item3 = new QTableWidgetItem();
-    _item3->setText( QString::number (  tbData[row].val, 'g', 6 ));
+    _item3->setText( shownNumber( QString::number( tbData[row].val, 'g', 6 ) ) );
     _item3->setFlags(_item3->flags() | Qt::ItemIsEditable);
     recTable->setItem(row, 2, _item3);
 
@@ -678,8 +679,8 @@ void TRecipeTable::CmCalc()
             {
                 double val =  parentDlg->getTableVal(row);
                 QString rval = calc.fun( val );
-                item(row,2)->setText( rval);
-                parentDlg->setTableVal(row, item(row, 2)->data(Qt::EditRole).toDouble());
+                item(row,2)->setText( shownNumber( rval ) );
+                parentDlg->setTableVal(row, programNumber( item(row, 2)->text() ).toDouble());
             }
         }
     }
@@ -696,12 +697,20 @@ void TRecipeTable::PasteData()
     if(  currentColumn() == 2 )
     {
         QString rval = QApplication::clipboard()->text(QClipboard::Clipboard);
+        const QString reason = checkCellText( D_, rval );
+        if( !reason.isEmpty() )
+        {
+            vfMessage( this, "Paste: value not changed", reason.toStdString(), vfErr );
+            return;
+        }
+        if( rval.isEmpty() )
+            return;
         double val = rval.toDouble();
         rval = QString::number(val,'g',16);
         int row = currentRow();
         if( row >= 0  )
-        {  item(row,2)->setText(  rval );
-            parentDlg->setTableVal(row, item(row, 2)->data(Qt::EditRole).toDouble());
+        {  item(row,2)->setText( shownNumber( rval ) );
+            parentDlg->setTableVal(row, programNumber( item(row, 2)->text() ).toDouble());
         }
     }
 }

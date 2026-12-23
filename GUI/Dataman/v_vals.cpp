@@ -17,6 +17,8 @@
 //-------------------------------------------------------------------
 
 
+#include <algorithm>
+#include <cstring>
 #include <memory>
 #include "v_vals_impl.h"
 #include "GEMS3K/v_detail.h"
@@ -155,12 +157,57 @@ bool TVal<float>::IsEmpty(int ndx) const
 //template struct TVal<long>;
 //template struct TVal<float>;
 
+size_t utf8CharLength( const char* text, size_t size )
+{
+    if( size == 0 )
+        return 0;
+    auto byte = [text]( size_t i ) { return static_cast<unsigned char>(text[i]); };
+    const unsigned char first = byte(0);
+    if( first < 0x80 )
+        return 1;
+
+    size_t length = 0;
+    if( first >= 0xC2 && first <= 0xDF )
+        length = 2;
+    else if( first >= 0xE0 && first <= 0xEF )
+        length = 3;
+    else if( first >= 0xF0 && first <= 0xF4 )
+        length = 4;
+    if( length == 0 || length > size )
+        return 0;
+    for( size_t i=1; i<length; i++ )
+        if( (byte(i) & 0xC0) != 0x80 )
+            return 0;
+    // forms that are too long, surrogates, and values above U+10FFFF
+    if( ( first == 0xE0 && byte(1) < 0xA0 ) || ( first == 0xED && byte(1) > 0x9F ) ||
+        ( first == 0xF0 && byte(1) < 0x90 ) || ( first == 0xF4 && byte(1) > 0x8F ) )
+        return 0;
+    return length;
+}
+
+// Copies a text into a field of len bytes and fills the rest with zeros.
+// A UTF-8 character that does not fit completely is left out.
+static void copyText( char* field, const char* text, size_t len )
+{
+    const size_t size = strlen( text );
+    size_t end = std::min( size, len );
+    if( size > len )
+        for( size_t back=1; back<4 && back<=len; back++ )
+            if( utf8CharLength( text+len-back, size-(len-back) ) > back )
+            {
+                end = len-back;
+                break;
+            }
+    memmove( field, text, end );
+    memset( field+end, 0, len-end );
+}
+
 // specific functions definitions
 bool TValFixString::SetString(const char* s, int ndx)
 {
     //  if( strlen(s) >= len )
     //  { // cutting extra symbols
-    strncpy(&(static_cast<char*>(ptr))[ndx*len], s, len/*-1*/);
+    copyText( static_cast<char*>(ptr)+ndx*len, s, len );
     // ptr[ndx*len + len-1] = '\0';
     //  }
     //  else
@@ -175,7 +222,7 @@ bool TValString::SetString(const char* s, int )
     if( l > size && dynamic )
         Alloc(l);
 
-    strncpy(static_cast<char*>(ptr), s, size);
+    copyText( static_cast<char*>(ptr), s, size );
     if(dynamic)
     static_cast<char*>(ptr)[size] = '\0';
 //    else

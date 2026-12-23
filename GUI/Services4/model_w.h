@@ -46,6 +46,16 @@ const char  splitCol = '\t';
 #endif
 
 const std::string emptiness("---");
+
+/// Data role for a cell text as the program uses it: numbers have a decimal point.
+/// The display and edit roles use the decimal sign of the PC.
+const int ProgramTextRole = Qt::UserRole + 1;
+
+/// Makes a validator for a number typed with the decimal sign of the PC.
+QValidator* newNumberValidator( QObject* parent );
+
+/// Shows a message after the current event has ended (for use inside an edit of a cell).
+void showMessageLater( const QString& title, const QString& text );
 //const string short_emptiness("---");
 
 struct Selection {
@@ -106,6 +116,10 @@ public:
     QVariant headerData ( int section, Qt::Orientation orientation, int role ) const;
     Qt::ItemFlags flags ( const QModelIndex & index ) const;
 
+    /// Checks the text for an editable cell, and cleans it if the cell is a number.
+    /// \return an empty string if the text is good, or the reason why it is refused
+    QString checkText( const QModelIndex& index, QString& text ) const;
+
     const FieldInfo& getInfo( int row, int col, int& iN, int& iM,
                               Selection* sel=0 ) const
     {
@@ -155,8 +169,10 @@ class TObjectTable: public QTableView
     QString createString( Selection& sel );
     QString createHeader();
     void pasteIntoArea( Selection& sel, bool transpose);
-    void  setFromString(char splitrow, const QString& str,
-                        Selection sel, bool transpose);// throw(TError);
+    /// Splits the text into cells of the selected area; TError if a cell does not accept its text.
+    QList<QPair<QModelIndex, QString>> cellsFromString( char splitrow, const QString& str,
+                                                        const Selection& sel, bool transpose );
+    void setCells( const QList<QPair<QModelIndex, QString>>& cells );
 
 protected slots:
     void currentChanged( const QModelIndex& current, const QModelIndex& previous );

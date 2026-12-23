@@ -533,18 +533,20 @@ int importRecords(const std::vector<std::string>& args)
     return 2;
 }
 
-// run <project key> <out.tsv> [mode]: calculates every equilibrium record of the project as it is stored (Calculate, no save)
+// run <project key> <out.tsv> [mode] [save]: calculates every equilibrium record of the project as it is stored (Calculate);
+// "save" stores the result of each calculation without a warning in its record
 int runSystems(const std::vector<std::string>& args)
 {
     if (args.size() < 2) {
-        std::cerr << "usage: run <project key> <out.tsv> [aia|sia|aop|hop]\n";
+        std::cerr << "usage: run <project key> <out.tsv> [aia|sia|aop|hop] [save]\n";
         return 2;
     }
     if (!TProfil::pm->initCalcMode(args[0].c_str())) {
         std::cerr << "cannot open project " << args[0] << "\n";
         return 1;
     }
-    const std::string mode = args.size() > 2 ? args[2] : "aia";
+    const bool save = args.size() > 2 && args.back() == "save";
+    const std::string mode = args.size() > 2 && args[2] != "save" ? args[2] : "aia";
     TProfil::pm->solver_mode = mode == "sia" ? SolverMode::SIA : mode == "aop" ? SolverMode::AOP
                              : mode == "hop" ? SolverMode::HOP : SolverMode::AIA;
     const std::string filter = TProfil::pm->projectName() + ":*:*:*:*:*:*:*:";
@@ -573,6 +575,8 @@ int runSystems(const std::vector<std::string>& args)
                     phases += n + "=" + std::to_string(pm->XF[k]) + ";";
                 }
             ++nOk;
+            if (save && (pm->MK || pm->PZ)) status = std::string("not saved, the solver gave a warning: ") + pm->errorCode;
+            else if (save) TSysEq::pm->SaveCurrentKey();
         }
         catch (TError& e) { status = e.title + ": " + e.mess; }
         for (char& c : status) if (c == '\t' || c == '\n') c = ' ';
@@ -581,6 +585,60 @@ int runSystems(const std::vector<std::string>& args)
             << '\t' << secs << '\t' << phases << '\n';
     }
     std::cout << "ran " << keys.size() << " equilibria of " << args[0] << ": " << nOk << " calculated\n";
+    return 0;
+}
+
+// phaseoff <project key> <system key> <phase name>: switches a phase and its species off in a stored system, calculates and saves it
+int phaseOff(const std::vector<std::string>& args)
+{
+    if (args.size() != 3) {
+        std::cerr << "usage: phaseoff <project key> <system key> <phase name>\n";
+        return 2;
+    }
+    if (!TProfil::pm->initCalcMode(args[0].c_str())) {
+        std::cerr << "cannot open project " << args[0] << "\n";
+        return 1;
+    }
+    // the key as in a list (fields side by side) or with ':' between the fields; the project field is replaced
+    const size_t colon = args[1].find(':');
+    std::string packed = args[1];
+    packed.resize(std::max<size_t>(packed.size(), 100), ' ');
+    const std::string key = colon != std::string::npos ? TProfil::pm->projectName() + args[1].substr(colon)
+                                                       : recordKey(packed, TProfil::pm->projectName());
+    try {
+        TProfil::pm->loadSystat(key.c_str());
+        const RMULTS* mup = TRMults::sm->GetMU();
+        SYSTEM* syp = TSyst::sm->GetSY();
+        int found = 0;
+        size_t jj = 0;
+        for (short k = 0; k < mup->Fi; k++) {
+            std::string nm(mup->SF[k] + MAXSYMB + MAXPHSYMB, MAXPHNAME);
+            strip(nm);
+            if (nm == args[2]) {
+                ++found;
+                syp->Pcl[k] = S_OFF;
+                for (short l = 0; l < mup->Ll[k]; l++) syp->Dcl[jj + l] = S_OFF;
+            }
+            jj += mup->Ll[k];
+        }
+        if (!found) {
+            std::cerr << "no phase " << args[2] << " in the project\n";
+            return 1;
+        }
+        double kdt = 0.;
+        TProfil::pm->CalcEqstat(kdt, -1, 0.);
+        const MULTI* pm = TMulti::sm->GetPM();
+        if (pm->MK || pm->PZ) {
+            std::cerr << key << ": not saved, the solver gave a warning: " << pm->errorCode << "\n";
+            return 1;
+        }
+        TSysEq::pm->SaveCurrentKey();
+        std::cout << "phase " << args[2] << " is off in " << key << ", G " << std::setprecision(10) << TMulti::sm->GetPM()->FX << "\n";
+    }
+    catch (TError& e) {
+        std::cerr << key << ": " << e.title << ": " << e.mess << "\n";
+        return 1;
+    }
     return 0;
 }
 
@@ -934,6 +992,7 @@ int main(int argc, char* argv[])
         else if (cmd == "newprocess") rc = newProcess(args);
         else if (cmd == "g0") rc = speciesG0(args);
         else if (cmd == "run") rc = runSystems(args);
+        else if (cmd == "phaseoff") rc = phaseOff(args);
         else if (cmd == "import") rc = importRecords(args);
         else if (cmd == "replay") rc = replaySystems(args);
         else std::cerr << "unknown command " << cmd << "\n";

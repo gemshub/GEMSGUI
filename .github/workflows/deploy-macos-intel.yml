@@ -5,6 +5,7 @@ on:
     branches:
       - fix_pow_other_bugs
       - develop_gems3kv5
+      - next-release
   release:
     types:
       - published
@@ -136,6 +137,11 @@ jobs:
           xattr -dr com.apple.quarantine gem-selektor.app || true
           codesign --force --deep --sign - gem-selektor.app
           codesign --verify --deep --strict gem-selektor.app
+
+      # The conda environment is hidden, so the program has only the libraries of the package and of the system
+      - name: Start test of the program
+        timeout-minutes: 5
+        run: tools/start_test.sh "$PWD/${{ steps.strings.outputs.deploy-name }}/gem-selektor.app/Contents/MacOS/gem-selektor" "$HOME/miniconda3/envs/GEMSGUI"
 
       # -------------------------
       # Create DMG (signed app inside)
