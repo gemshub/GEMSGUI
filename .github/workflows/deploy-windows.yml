@@ -5,6 +5,7 @@ on:
       - fix_pow_other_bugs
       - project_err1
       - develop_gems3kv5
+      - next-release
   release:
     types:
       - published

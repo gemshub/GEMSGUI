@@ -5,6 +5,7 @@ on:
     branches:
       - fix_pow_other_bugs
       - develop_gems3kv5
+      - next-release
   release:
     types:
       - published
