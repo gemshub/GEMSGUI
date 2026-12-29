@@ -415,7 +415,7 @@ void TDComp::set_def( int q)
 
 
 // Input necessary data and link DOD to objects
-void TDComp::RecInput( const char *key )
+void TDComp::RecInput( const std::string& key )
 {
     //  memcpy( dcp->pstate, key, MAXSYMB );
     //  dcp->pstate[MAXSYMB-1] = 0;
@@ -1504,7 +1504,7 @@ void TDComp::CopyRecords( const std::string& prfName, TCIntArray& cnt,
       if( j<aICkey_new.size() )
             continue;
 
-     RecInput( aDCkey[ii].c_str() );
+     RecInput( aDCkey[ii] );
      //test record
      aFo.SetFormula( dcp->form ); // and ce_fscan
      itmpl=0;

@@ -1014,7 +1014,7 @@ bool TUnSpace::check_input(const std::string& /*key*/, int /*Level*/ )
 }
 
 // Input nessasery data and links objects
-void TUnSpace::RecInput( const char *key )
+void TUnSpace::RecInput( const std::string& key )
 {
     TCModule::RecInput( key );
 }

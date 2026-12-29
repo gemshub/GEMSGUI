@@ -384,7 +384,7 @@ bool TReacDC::check_input(const std::string& key, int Level )
 }
 
 // Input nesessary data and link data objects
-void TReacDC::RecInput( const char *key )
+void TReacDC::RecInput( const std::string& key )
 {
     TCModule::RecInput( key );
     //  memcpy( rcp->pstate, rt[nRT].UnpackKey(), RE_RKLEN );
@@ -1864,7 +1864,7 @@ void TReacDC::CopyRecords( const std::string& prfName, TCIntArray& cnt,
      if( j<aICkey_new.size() )
          continue;
 
-    RecInput( aDCkey[ii].c_str() );
+    RecInput( aDCkey[ii] );
      //test record
      aFo.SetFormula( rcp->form ); // and ce_fscan
      itmpl=0;

@@ -35,8 +35,8 @@ struct PFormat
   char long_;
   std::string fmt;
 
-  PFormat( const char aType, std::string aFmt ):
-    type( aType), long_(' '), fmt(aFmt)
+  PFormat(const char aType, std::string aFmt):
+    type(aType), long_(' '), fmt(aFmt)
   {}
 
   std::string FmtOut()
@@ -79,7 +79,7 @@ struct PData
    // object line for  line type
   std::string line;
 
-  PData( int _data, int _i, int _j,
+  PData(int _data, int _i, int _j,
         int bg_, int end_, bool _all, bool _label):
    is_all(_all), is_label( _label),  data(_data),
    index_i(_i), index_j(_j), bg_sub(bg_), end_sub(end_)
@@ -111,16 +111,16 @@ class TPrintData  // print resalts of module calc
 
 
 protected:
-    bool getFormat( const char * aFmt );
-    int  getToken( int& ii, int& jj );
+    bool getFormat(const char * aFmt);
+    int  getToken(int& ii, int& jj);
     void getData();
-    void prnData( std::fstream& fout, int ind, PFormat& fmt, PData& dt );
+    void prnData(std::fstream& fout, int ind, PFormat& fmt, PData& dt);
     void skipSpace();
 
 
 public:
 
-    TPrintData(const char *sd_key, unsigned int nrt, std::fstream& fout, const char *fmt_text );
+    TPrintData(const std::string& sd_key, unsigned int nrt, std::fstream& fout, const char *fmt_text);
     ~TPrintData();
 
 };

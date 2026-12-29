@@ -306,7 +306,7 @@ public:
 
     //  bool check_input(const std::string& key, int level=1 );
 
-    void RecInput( const char *key ) override;
+    void RecInput( const std::string& key ) override;
     void MakeQuery() override;
     int RecBuild( const char *key, int mode = VF_UNDEF ) override;
     void RecCalc( const char *key ) override;

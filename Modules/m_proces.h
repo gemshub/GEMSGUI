@@ -240,7 +240,7 @@ public:
                               int keyType ) override;
 
 
-    void RecInput( const char *key ) override;
+    void RecInput( const std::string& key ) override;
     void MakeQuery() override;
     int RecBuild( const char *key, int mode = VF_UNDEF ) override;
     void RecCalc( const char *key ) override;

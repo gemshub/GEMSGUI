@@ -78,7 +78,7 @@ int main(int argc, char* argv[])
         if (std::getenv("PROCESS_RUN_DEBUG"))
             gui_logger->set_level(spdlog::level::debug);
         if (const char* mod = std::getenv("PROCESS_RUN_MODULE"); mod && std::string(mod) == "gtdemo") {
-            TGtDemo::pm->RecInput(key.c_str());
+            TGtDemo::pm->RecInput(key);
             std::cout << "GtDemo records " << TGtDemo::pm->gdp->Nlrk << " chain " << TGtDemo::pm->gdp->nRT
                       << " recalculate " << TGtDemo::pm->gdp->PsSys << "\n";
             auto dumpGt = [&](const std::string& name) {
@@ -160,7 +160,7 @@ int main(int argc, char* argv[])
                         std::string status = "ok", pct, symbol;
                         double G = 0, H = 0, S = 0, Cp = 0, V = 0;
                         try {
-                            mod2->RecInput(key2.c_str());
+                            mod2->RecInput(key2);
                             symbol = found->second;
                             pct = std::string(kind == 0 ? TDComp::pm->dcp->pct : TReacDC::pm->rcp->pct, 6);
                             aW.ods_link(0);
@@ -240,7 +240,7 @@ int main(int argc, char* argv[])
             pVisor->CanClose();
             return 0;
         }
-        TProcess::pm->RecInput(key.c_str());
+        TProcess::pm->RecInput(key);
         if (std::getenv("PROCESS_RUN_SCRIPTS")) {
             if (TProcess::pm->pep->Expr) std::cout << "--- process script\n" << TProcess::pm->pep->Expr << "\n";
             if (TProcess::pm->pep->gr_expr) std::cout << "--- sampling script\n" << TProcess::pm->pep->gr_expr << "\n---\n";

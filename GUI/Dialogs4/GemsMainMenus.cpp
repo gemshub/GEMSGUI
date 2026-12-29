@@ -563,7 +563,7 @@ void TVisorImp::CmScript()
             sd_key, "Please, select an appropriate script", KEY_OLD);
         if( sd_key.empty() )
             return;
-        aMod[RT_SDATA]->RecInput( sd_key.c_str() );
+        aMod[RT_SDATA]->RecInput( sd_key );
         /*if( pImp )
            pVisorImp->OpenModule(pImp->topLevelWidget(), RT_SDATA);
        else*/ pVisor->OpenModule(nullptr, RT_SDATA,0,true);  // KD: workaround for NewSystemDialog

@@ -1,4 +1,4 @@
-name: ci-build
+name: ci-build-all
 on:
   push:
     branches:
@@ -16,7 +16,7 @@ jobs:
         os:
           - ubuntu-latest
           - windows-latest
-          - macos-26-intel
+        #  - macos-26-intel
         include:
           - os: ubuntu-latest
             conda_platform: linux-64
@@ -24,9 +24,9 @@ jobs:
           - os: windows-latest
             conda_platform: win-64
             artifact_name: gemsgui-windows
-          - os: macos-latest
-            conda_platform: osx-64
-            artifact_name: gemsgui-macos
+          #- os: macos-26-intel
+          #  conda_platform: osx-64
+          #  artifact_name: gemsgui-macos
 
     steps:
 

@@ -888,7 +888,7 @@ void TObjectTable::CmSDRef()
         TSData::pm->TryRecInp( str.c_str(), tim, 0 );
 
         //if( rt[RT_SDATA].Find( str.c_str() ) >= 0)
-        //    TSData::pm->RecInput( str.c_str() );
+        //    TSData::pm->RecInput( str );
 
         pVisorImp->OpenModule(topLevelWidget(), RT_SDATA,0,true);
         TSData::pm->Update();

@@ -348,7 +348,7 @@ void TCompos::set_def( int q)
 }
 
 // Input necessary data and link objects
-void TCompos::RecInput( const char *key )
+void TCompos::RecInput( const std::string& key )
 {
     TCModule::RecInput( key );
 }
@@ -1261,7 +1261,7 @@ void TCompos::CopyRecords( const std::string& prfName, TCStringArray& aCMnoused,
      if( j<aICkey_new.size() )
        continue;
 
-     RecInput( aComp[ii].c_str() );
+     RecInput( aComp[ii] );
      //test record
      ij = 0;
      itmp = 0;

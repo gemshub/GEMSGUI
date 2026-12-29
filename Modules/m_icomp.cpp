@@ -142,7 +142,7 @@ db->SetStatus(ONEF_);
 
 // Input necessary data and link DOD
 void
-TIComp::RecInput( const char *key )
+TIComp::RecInput( const std::string& key )
 {
     TCModule::RecInput( key );
 }
@@ -165,7 +165,7 @@ void TIComp::GetElements( bool isotopes, TCStringArray& aIC, TCIntArray& aIndMT 
 
     for( uint ii=0; ii<aIC1.size(); ii++ )
     {
-        RecInput( aIC1[ii].c_str() );
+        RecInput( aIC1[ii] );
         char fld_key = db->FldKey(1)[0];
         if( fld_key == 'a' || fld_key == 'v' ) // addition
             aIndMT.push_back( -1 );

@@ -458,7 +458,7 @@ void TProfil::loadSystat( const char *key )
     STat->keyTest( str.c_str() );
 
     // get record
-    STat->RecInput( str.c_str() );
+    STat->RecInput( str );
 
 
     // unpack to SYSTEM structure

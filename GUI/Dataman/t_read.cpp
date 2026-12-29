@@ -19,7 +19,7 @@
 #include "t_read.h"
 #include "v_dbm.h"
 
-TReadData::TReadData(const char *sd_key,  unsigned int nrt, const char *fmt_text ):
+TReadData::TReadData(const std::string& sd_key,  unsigned int nrt, const char *fmt_text ):
   key_format( sd_key ), nRT(nrt)
 {
   input = const_cast<char*>(fmt_text);

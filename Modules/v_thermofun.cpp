@@ -429,7 +429,7 @@ static void thf_make_plan( const TCStringArray& dcKeys, const TCStringArray& rcK
     std::map<std::string, std::vector<std::string>> rc_reactants;
     for( const auto& k: rcKeys )
     {
-        TReacDC::pm->RecInput( k.c_str() );
+        TReacDC::pm->RecInput( k );
         const auto* rc = TReacDC::pm->rcp;
         std::vector<std::string> reactants;
         for( int j=0; j<rc->nDC; j++ )
@@ -516,19 +516,19 @@ static void thf_check_reaction( const std::string& key, const std::string& symbo
         if( !thf_plan.find( raws[j], reacdc, rk ) )
         {
             gui_logger->warn("ThermoFun export: ReacDC {} ({}) is not checked: its reactant {} is not a record of the database", key, symbol, thf_rtrim(raws[j]));
-            TReacDC::pm->RecInput( thf_plan.rc_raw[key].c_str() );   // the reaction again, an earlier reactant may have replaced it
+            TReacDC::pm->RecInput( thf_plan.rc_raw[key] );   // the reaction again, an earlier reactant may have replaced it
             return;
         }
         double v[5];
         if( reacdc )
         {
-            TReacDC::pm->RecInput( thf_plan.rc_raw[rk].c_str() );
+            TReacDC::pm->RecInput( thf_plan.rc_raw[rk] );
             const auto* r2 = TReacDC::pm->rcp;
             v[0] = r2->Gs[1]; v[1] = r2->Hs[1]; v[2] = r2->Ss[1]; v[3] = r2->Cps[1]; v[4] = r2->Vs[1];
         }
         else
         {
-            TDComp::pm->RecInput( thf_plan.dc_raw[rk].c_str() );
+            TDComp::pm->RecInput( thf_plan.dc_raw[rk] );
             const auto* d2 = TDComp::pm->dcp;
             v[0] = d2->Gs[0]; v[1] = d2->Hs[0]; v[2] = d2->Ss[0]; v[3] = d2->Cps[0]; v[4] = d2->mVs[0];
         }
@@ -538,7 +538,7 @@ static void thf_check_reaction( const std::string& key, const std::string& symbo
             else sum[q] += coef[j]*v[q];
         }
     }
-    TReacDC::pm->RecInput( thf_plan.rc_raw[key].c_str() );   // the reaction again
+    TReacDC::pm->RecInput( thf_plan.rc_raw[key] );   // the reaction again
     static const char* names[5] = { "G", "H", "S", "Cp", "V" };
     static const double tol[5] = { 10.0, 100.0, 1.0, 1.0, 0.01 };   // J/mol, J/mol, J/(mol K), J/(mol K), J/bar
     for( int q=0; q<5; q++ )
@@ -572,7 +572,7 @@ QJsonArray TIComp::all_to_thermofun()
 
     for( size_t ii=0; ii<aIC1.size(); ii++ )
     {
-       RecInput( aIC1[ii].c_str() );
+       RecInput( aIC1[ii] );
        QJsonObject thermo_data;
        thermo_data["datasources"] = datasources;
        thermo_data["symbol"] = db->FldKey(0).c_str();
@@ -599,7 +599,7 @@ QJsonArray TDComp::all_to_thermofun()
     thf_make_plan( aDC1, aRC1 );
     for( const auto& plan_key: thf_plan.dc_order )
     {
-        RecInput( thf_plan.dc_raw[plan_key].c_str() );
+        RecInput( thf_plan.dc_raw[plan_key] );
         const std::string symbol = thf_plan.dc_symbol[plan_key];
         QJsonObject thermo_data;
 
@@ -765,7 +765,7 @@ QJsonArray TReacDC::all_to_thermofun( QJsonArray& subsArray )
     // the plan of the export was made with the records of DComp (TDComp::all_to_thermofun)
     for( const auto& plan_key: thf_plan.rc_order )
     {
-        RecInput( thf_plan.rc_raw[plan_key].c_str() );
+        RecInput( thf_plan.rc_raw[plan_key] );
         const std::string species_symbol = thf_plan.rc_symbol[plan_key];
         QString reaction_symbol = species_symbol.c_str();
         thf_check_reaction( plan_key, species_symbol );

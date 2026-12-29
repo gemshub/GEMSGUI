@@ -368,13 +368,13 @@ void TProfil::TestChangeProfile()
         {
             pVisor->Message("Loading Modelling Project",
                              "Detecting changes in TGEM2MT", 40+(5*i/aList.size()) );
-            aMT->RecInput( aList[i].c_str() );
+            aMT->RecInput( aList[i] );
             //Get base SysEq key from TGEM2MT key
             pkey = rt[RT_SYSEQ]->makeKey(RT_GEM2MT, {{RT_GEM2MT, 0}, {RT_GEM2MT, 1},
                     {RT_GEM2MT, 2}, {RT_GEM2MT, 3}, {RT_GEM2MT, 4},
                     {RT_GEM2MT, 5}, {RT_GEM2MT, 6}, {RT_GEM2MT, 7}, K_END });
             // read SysEq record
-            aSE->RecInput( pkey.c_str() );
+            aSE->RecInput( pkey );
             aMT->InsertChanges( aIComp, aPhase, aDComp  );
             aMT->RecSave( aList[i].c_str(), true );
         }
@@ -392,7 +392,7 @@ void TProfil::TestChangeProfile()
         pVisor->Message("Loading Modelling Project",
                          "Detecting changes in SYSEQ", 45+(45*i/aList.size()) );
         //    int nRt = rt[RT_SYSEQ].Find( aList[i].c_str() );
-        aSE->RecInput( aList[i].c_str() );
+        aSE->RecInput( aList[i] );
         aSE->InsertChanges( aIComp, aCompos, aPhase, aDComp );
         syst->loadData( false );
         syst->SyTestSizes(); //  Sveta 16/11/99
@@ -414,7 +414,7 @@ void TProfil::TestChangeProfile()
         {
             pVisor->Message("Loading Modelling Project",
                              "Detecting changes in DUALTH", 90+(5*i/aList.size()) );
-            aDU->RecInput( aList[i].c_str() );
+            aDU->RecInput( aList[i] );
             aDU->InsertChanges( aIComp  );
             aDU->RecSave( aList[i].c_str(), true );
         }
@@ -438,7 +438,7 @@ void TProfil::TestChangeProfile()
                              "Detecting changes in SYSEQ", 95+(5*i/aList.size()) );
 
             //    aPB->ods_link(0);
-            aPB->RecInput( aList[i].c_str() );
+            aPB->RecInput( aList[i] );
             aPB->InsertChanges( aIComp, aPhase, aDComp );
             aPB->RecSave( aList[i].c_str(), true );
         }
@@ -576,14 +576,14 @@ void TProfil::ShowDBWindow( const char *objName, int nLine )
                   strncmp(objName, aObj[o_w_sbh]->GetKeywd(), MAXKEYWD)==0 )
             s = char_array_to_string( mup->SB[pmp->mui[nLine]], IC_RKLEN );
         else break;
-        TIComp::pm->RecInput( s.c_str() );
+        TIComp::pm->RecInput( s );
         TIComp::pm->Show(window(), title, false/*true*/);
         break;
     case 'C': // Compod : CC_v__
         if( strncmp(objName, aObj[o_musa]->GetKeywd(), MAXKEYWD)==0)
             s = char_array_to_string( mup->SA[nLine], BC_RKLEN );
         else break;
-        TCompos::pm->RecInput( s.c_str() );
+        TCompos::pm->RecInput( s );
         TCompos::pm->Show(window(), title, false/*true*/);
         break;
     case 'P': // Phase : Ph_v__ or Ph_v2 or Phnam or Phnam2
@@ -594,7 +594,7 @@ void TProfil::ShowDBWindow( const char *objName, int nLine )
                   strncmp(objName, aObj[o_wd_sf2]->GetKeywd(), MAXKEYWD)==0 )
             s = char_array_to_string( mup->SF[pmp->muk[nLine]], PH_RKLEN );
         else break;
-        TPhase::pm->RecInput( s.c_str() );
+        TPhase::pm->RecInput( s );
         TPhase::pm->Show(window(), title, false/*true*/);
         break;
     case 'D': // Phase : DC_v__ or DC_v2 or DCnam or DCnam2
@@ -610,13 +610,13 @@ void TProfil::ShowDBWindow( const char *objName, int nLine )
         else break;
         if( mup->DCS[nLine] == SRC_DCOMP )
         {
-            //        TDComp::pm->RecInput( s.c_str() );
+            //        TDComp::pm->RecInput( s );
             TDComp::pm->TryRecInp( s.c_str(), tr, 0 );
             TDComp::pm->Show(window(), title, false/*true*/);
         }
         else
         {
-            //              TReacDC::pm->RecInput( s.c_str() );
+            //              TReacDC::pm->RecInput( s );
             TReacDC::pm->TryRecInp( s.c_str(), tr, 0 );
             TReacDC::pm->Show(window(), title, false/*true*/);
         }
@@ -1281,7 +1281,7 @@ void TProfil::allProcess2GEMS3K( TCStringArray& savedSystems, const std::string&
         if( !rt[RT_PROCES]->existsRecord(aList[ii]) )
             continue;
 
-        TProcess::pm->RecInput( aList[ii].c_str() );
+        TProcess::pm->RecInput( aList[ii] );
         TProcess::pm->check_input(aList[ii], 0);
 
         // generate name and create directory

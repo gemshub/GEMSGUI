@@ -151,7 +151,7 @@ void TCModuleImp::CmShow( const char *key )
         }
         else  str = std::string(key);
 
-        aMod[nrt_db]->RecInput(str.c_str());
+        aMod[nrt_db]->RecInput(str);
         aMod[nrt_db]->SetTitle();
         pVisor->Update( true );
     }

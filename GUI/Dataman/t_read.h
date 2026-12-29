@@ -48,26 +48,22 @@ struct RFormat
   int  j;        // to object_r j(M) index
   std::string fmt;
 
-  RFormat( const char aType, int aSize, std::string aFmt ):
-    type( aType), size(aSize), i(0), j(0), fmt(aFmt)
-  {
+  RFormat(const char aType, int aSize, std::string aFmt):
+    type(aType), size(aSize), i(0), j(0), fmt(aFmt)
+  {}
 
-  }
-
-  RFormat( const char aType, int obj_ndx,int i_ndx, int j_ndx ):
-    type( aType), size(obj_ndx),i(i_ndx), j(j_ndx), fmt("")
-  {
-
-  }
+  RFormat(const char aType, int obj_ndx,int i_ndx, int j_ndx):
+    type(aType), size(obj_ndx),i(i_ndx), j(j_ndx), fmt("")
+  {}
 
   int FmtType()
   {
     return type;
   }
 
-  const char* FmtString()
+  const std::string& FmtString()
   {
-    return fmt.c_str();
+    return fmt;
   }
 
 };
@@ -86,9 +82,9 @@ struct RData
   unsigned int  i;        // object i (N)  (sizeN for list reading)
   unsigned int  j;        // object j (M)  (sizeM for list reading)
 
-  RData( int _index, unsigned int i_index, unsigned int j_index):
+  RData(int _index, unsigned int i_index, unsigned int j_index):
    objNum(_index), i(i_index), j(j_index)
-   { }
+   {}
 };
 
 
@@ -113,15 +109,15 @@ protected:
 
    void skipSpace();
    void getFormat();
-   void getData( bool isList );
-   void readData( std::fstream& fin, RFormat& fmt, RData& dt );
+   void getData(bool isList);
+   void readData(std::fstream& fin, RFormat& fmt, RData& dt);
 
 public:
 
-    TReadData(const char *sd_key, unsigned int nrt, const char *fmt_text );
+    TReadData(const std::string& sd_key, unsigned int nrt, const char *fmt_text);
     ~TReadData();
 
-    void  readRecord( int n_itr, std::fstream& fread );
+    void  readRecord(int n_itr, std::fstream& fread);
 };
 
 #endif  // _t_read_h

@@ -131,7 +131,7 @@ public:
     void set_def( int i=0) override;
     bool check_input(const std::string& key, int level=1 ) override;
 
-    void RecInput( const char *key ) override;
+    void RecInput( const std::string& key ) override;
     void MakeQuery() override;
     int RecBuild( const char *key, int mode = VF_UNDEF ) override;
     void RecCalc( const char *key ) override;

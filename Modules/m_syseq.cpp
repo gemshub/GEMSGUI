@@ -62,9 +62,9 @@ void TSysEq::setCalcFlag( bool ifC )
 
 
 // Input nessasery data and links objects
-void TSysEq::RecInput( const char *key )
+void TSysEq::RecInput( const std::string& key )
 {
-    keyTest( key );
+    keyTest( key.c_str() );
     TCModule::RecInput( key );
 }
 

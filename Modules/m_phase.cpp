@@ -934,7 +934,7 @@ ph[q].lICu = nullptr;
 
 
 // Input necessary data and links objects
-void TPhase::RecInput( const char *key )
+void TPhase::RecInput( const std::string& key )
 {
     TCModule::RecInput( key );
 }
@@ -1436,7 +1436,7 @@ void TPhase::CopyRecords( const std::string& prfName, TCStringArray& aPHnoused,
             continue;
 
         // Read the record here
-        RecInput( aPHkey[ii].c_str() );
+        RecInput( aPHkey[ii] );
 
         // cbSolutions - multi-component, non-gas, non-electrolyte
         if( el_data.flags[cbSolutions_] && ( pKey1[0] != 'a'

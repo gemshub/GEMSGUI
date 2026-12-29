@@ -411,7 +411,7 @@ void TCModule::DeleteCurrent()
 }
 
 // Read record into memory structure
-void TCModule::RecInput(const char *key)
+void TCModule::RecInput(const std::string& key)
 {
     if(db==nullptr) {
         return;
@@ -438,7 +438,7 @@ void TCModule::RunFilter()
         if( pVisor->ProfileMode )
             RecordLoadinProfile( aKey[0].c_str() );
         else
-            RecInput( aKey[0].c_str() );
+            RecInput( aKey[0] );
     }
 }
 
@@ -685,7 +685,7 @@ void TCModule::RecordLoadinProfile( const char *key )
     // get record
     if( str.empty() )
         return;
-    RecInput( str.c_str() );
+    RecInput( str );
     check_input(str, 0);
 }
 
@@ -820,7 +820,7 @@ void TCModule::RecordPrint(const char* key)
     if( sd_key.empty() )
         return;
 
-    aMod[RT_SDATA]->RecInput( sd_key.c_str() );
+    aMod[RT_SDATA]->RecInput( sd_key );
     const char * text_fmt = static_cast<const char *>(aObj[o_sdabstr]->GetPtr());
     if( !text_fmt )
         Error( sd_key, "No print script in this record.");
@@ -1047,7 +1047,7 @@ void TCModule::RecExport()
         sd_key, "Select key of escript format", KEY_OLD);
     if( sd_key.empty() )
         return;
-    aMod[RT_SDATA]->RecInput( sd_key.c_str() );
+    aMod[RT_SDATA]->RecInput( sd_key );
     char * text_fmt = static_cast<char *>(aObj[o_sdabstr]->GetPtr());
     if( !text_fmt )
         Error( sd_key, "No format text in this record.");
@@ -1084,7 +1084,7 @@ void TCModule::RecExport()
     for(size_t i=0; i<aKey.size(); i++ )
     {
         db->readRecord(aKey[i]);
-        TPrintData dat( sd_key.c_str(), nRT, f, text_fmt );
+        TPrintData dat(sd_key, nRT, f, text_fmt);
     }
 
     ErrorIf( !f.good() , GetName(), "Filewrite error");
@@ -1105,13 +1105,13 @@ void TCModule::RecImport()
         sd_key, "Select key of iscript format", KEY_OLD);
     if( sd_key.empty() )
         return;
-    aMod[RT_SDATA]->RecInput( sd_key.c_str() );
+    aMod[RT_SDATA]->RecInput( sd_key );
     char * text_fmt = static_cast<char *>(aObj[o_sdabstr]->GetPtr());
     if( !text_fmt )
         Error( sd_key, "No format text in this record.");
 
     // translate scripts
-    TReadData dat( sd_key.c_str(), nRT, text_fmt );
+    TReadData dat(sd_key, nRT, text_fmt );
 
     std::string s =std::string( GetName() )+" : Please, select file with imported records";
     std::string filename;

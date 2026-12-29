@@ -334,7 +334,7 @@ bool TRTParm::check_input(const std::string& key, int Level )
 
 
 // Input necessary data and link objects
-void TRTParm::RecInput( const char *key )
+void TRTParm::RecInput( const std::string& key )
 {
     TCModule::RecInput( key );
 }

@@ -743,7 +743,7 @@ void TProcess::pe_next()
 }
 
 // Input necessary data and link data objects
-void TProcess::RecInput( const char *key )
+void TProcess::RecInput( const std::string& key )
 {
     TCModule::RecInput( key );
 }
@@ -1232,7 +1232,7 @@ pep->ccTime = 0.0;
 
            if( !sd_key.empty() )
            {
-             dynamic_cast<TCModule *>(aMod[RT_SDATA].get())->RecInput( sd_key.c_str() );
+             dynamic_cast<TCModule *>(aMod[RT_SDATA].get())->RecInput( sd_key );
               text_fmt = static_cast<char *>(aObj[o_sdabstr]->GetPtr());
               if( !text_fmt )
                  Error( GetName(), "E00PSexec: No print script format text in this record.");
@@ -1452,7 +1452,7 @@ void TProcess::internalCalc()
                             std::fstream f( filename, std::ios::out|std::ios::app );
                             ErrorIf( !f.good() , filename, "Fileopen error");
                                 // scan and print format
-                            TPrintData dat( sd_key.c_str(), nRT, f, text_fmt );
+                            TPrintData dat(sd_key, nRT, f, text_fmt);
                         }
                         // change internal counts
                         pe_reset();

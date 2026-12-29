@@ -21,9 +21,9 @@
 #include "service.h"
 
 
-TPrintData::TPrintData(const char *sd_key,
+TPrintData::TPrintData(const std::string& sd_key,
                        unsigned int nrt, std::fstream& fout, const char *fmt_text ):
-  key_format( sd_key ), nRT(nrt)
+  key_format(sd_key), nRT(nrt)
 {
   ErrorIf( !fout.good() , rt[nRT]->getKeywd(), "Fileopen error");
   input = const_cast<char*>(fmt_text);

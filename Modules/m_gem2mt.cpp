@@ -747,7 +747,7 @@ bool TGEM2MT::check_input(const std::string& /*key*/, int /*Level*/ )
 
 
 // Input nessasery data and links objects
-void TGEM2MT::RecInput( const char *key )
+void TGEM2MT::RecInput( const std::string& key )
 {
     //  strncpy( keywd, key, 24 );
     TCModule::RecInput( key );

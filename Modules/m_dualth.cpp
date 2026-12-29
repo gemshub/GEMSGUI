@@ -682,7 +682,7 @@ bool TDualTh::check_input(const std::string& /*key*/, int /*Level*/ )
 
 
 // Input necessary data and links objects
-void TDualTh::RecInput( const char *key )
+void TDualTh::RecInput( const std::string& key )
 {
     TCModule::RecInput( key );
 }

@@ -505,7 +505,7 @@ void TGtDemo::set_def( int q)
 
 
 // Inputs necessary data and links objects
-void TGtDemo::RecInput( const char *key )
+void TGtDemo::RecInput( const std::string& key )
 {
     TCModule::RecInput( key );
 }

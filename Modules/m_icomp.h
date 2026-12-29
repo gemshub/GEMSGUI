@@ -81,7 +81,7 @@ public:
     void dyn_new( int i=0) override;
     void set_def( int i=0) override;
 
-    void RecInput( const char *key ) override;
+    void RecInput( const std::string& key ) override;
     int RecBuild( const char *key, int mode = VF_UNDEF ) override;
     //void CmHelp();
     const char* GetHtml() override;

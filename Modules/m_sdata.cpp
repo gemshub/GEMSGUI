@@ -165,7 +165,7 @@ void TSData::CopyRecords( const std::string& prfName, std::set<std::string>& SDl
     {
       if(!db->existsRecord(sdkey))
         continue;
-      RecInput( sdkey.c_str() );
+      RecInput( sdkey );
 
       // changing record key
       std::string str= std::string(db->FldKey( 2 ), 0, db->FldLen( 2 ));

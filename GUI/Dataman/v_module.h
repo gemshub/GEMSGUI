@@ -150,7 +150,7 @@ public:
     /// opens window with 'Remake record' parameters
     virtual void MakeQuery(); //!!??
     virtual void RecSave(const char *key, bool onOld= true);
-    virtual void RecInput(const char *key);
+    virtual void RecInput(const std::string& key);
     virtual int RecBuild(const char *key, int mode = VF_UNDEF);
     virtual void RecCalc(const char *key);
     virtual void TryRecInp(const char *key, time_t& time, int q, bool save = true);
