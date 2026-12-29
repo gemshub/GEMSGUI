@@ -25,7 +25,7 @@ jobs:
             conda_platform: win-64
             artifact_name: gemsgui-windows
           - os: macos-latest
-            conda_platform: osx-arm64
+            conda_platform: osx-64
             artifact_name: gemsgui-macos
 
     steps:
@@ -62,7 +62,7 @@ jobs:
         shell: cmd
         run: |
           call conda activate GEMSGUI || goto :eof
-          call github/scripts/conda-install-dependencies.bat || goto :eof
+          call .github/scripts/conda-install-dependencies.bat || goto :eof
           cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX:PATH="%CONDA_PREFIX%\Library" -A x64 -S . -B build  || goto :eof
           cmake --build build --config Release -- /m
 

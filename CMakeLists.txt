@@ -29,13 +29,6 @@ option(BUILD_EXPORT "Build the Qt console export application." ON)
 option(BUILD_TOOLS "Build tools." ON)
 option(USE_GEMS3K_SERVER "Use gems3k external server" OFF)
 
-# Used into conda only
-#if(DEFINED ENV{CONDA_PREFIX})
-#   option(USE_SPDLOG_PRECOMPILED "Use spdlog in compiled version" ON)
-#else()
-#   option(USE_SPDLOG_PRECOMPILED "Use spdlog in compiled version" OFF)
-#endif()
-
 # Set the default build type to Release
 if(NOT CMAKE_BUILD_TYPE)
     # The build type selection for the project
