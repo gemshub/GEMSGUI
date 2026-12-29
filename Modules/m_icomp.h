@@ -82,11 +82,11 @@ public:
     void set_def( int i=0) override;
 
     void RecInput( const std::string& key ) override;
-    int RecBuild( const char *key, int mode = VF_UNDEF ) override;
+    int RecBuild( const std::string& key, int mode = VF_UNDEF ) override;
     //void CmHelp();
     const char* GetHtml() override;
     //void RecBild( const char *key );
-    //void RecCalc( const char *key );
+    //void RecCalc( const std::string& key );
 
     void GetElements( bool isotopes, TCStringArray& aIC, TCIntArray& aIndMT );
     void CopyElements( const std::string& prfName,

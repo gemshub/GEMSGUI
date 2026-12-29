@@ -458,7 +458,7 @@ TCompos::MakeQuery()
 
 //Rebuild record structure before calc
 int
-TCompos::RecBuild( const char *key, int mode  )
+TCompos::RecBuild( const std::string& key, int mode  )
 {
     int oldIC=0, oldDC=0;
     int i;
@@ -960,7 +960,7 @@ bool TCompos::check_Reduce_Conc()
 }
 
 // Calculate record
-void TCompos::RecCalc( const char* key )
+void TCompos::RecCalc( const std::string& key )
 {
     bool only_one_step=true;
     int i, im,j, Ld, La, LdLa;
@@ -1304,7 +1304,7 @@ void TCompos::CopyRecords( const std::string& prfName, TCStringArray& aCMnoused,
         strip( str1 );
         str = str1 + ":" + str;
         //Point SaveRecord
-        if( AddRecordTest( str.c_str(), fnum_ ))
+        if( AddRecordTest( str, fnum_ ))
         {   aICkey_new.push_back( stt );  // 30/11/2006
             for(int isd=0; isd<bcp->Nsd; isd++)
             {

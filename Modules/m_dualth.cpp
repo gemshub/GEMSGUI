@@ -728,7 +728,7 @@ TDualTh::MakeQuery()
 }
 
 int
-TDualTh::RecBuild( const char *key, int mode  )
+TDualTh::RecBuild( const std::string& key, int mode  )
 {
 
  if( !pVisor->ProfileMode )
@@ -763,7 +763,7 @@ AGAIN:
 
 //Recalc record structure
 void
-TDualTh::RecCalc( const char *key )
+TDualTh::RecCalc( const std::string& key )
 {
     if( !pVisor->ProfileMode )
         Error( GetName(), "E02DTexec: Please, do it in the Project mode!" );

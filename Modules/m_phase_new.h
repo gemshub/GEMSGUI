@@ -250,8 +250,8 @@ public:
 
     void RecInput( const std::string& key );
     void MakeQuery();
-    int RecBuild( const char *key, int mode = VF_UNDEF );
-    void RecCalc( const char *key );
+    int RecBuild( const std::string& key, int mode = VF_UNDEF );
+    void RecCalc( const std::string& key );
     //void CmHelp();
     const char* GetHtml();
     // added by KD on 21.11.04 for SIT

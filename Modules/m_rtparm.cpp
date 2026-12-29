@@ -312,13 +312,13 @@ bool TRTParm::check_input(const std::string& key, int Level )
     {
         TDComp* aDC=   dynamic_cast<TDComp *>(aMod[RT_DCOMP].get());
         aDC->ods_link(0);
-        aDC->TCModule::TryRecInp( pkey.c_str(), tr, 0 );
+        aDC->TCModule::TryRecInp( pkey, tr, 0 );
     }
     else
     {
         TReacDC* aRC= dynamic_cast<TReacDC *>(aMod[RT_REACDC].get());
         aRC->ods_link(0); //Sveta 16/11/99
-        aRC->TCModule::TryRecInp( pkey.c_str(), tr, 0 );
+        aRC->TCModule::TryRecInp( pkey, tr, 0 );
     }
     if( abs(Level) == 1 )
     {
@@ -413,7 +413,7 @@ TRTParm::MakeQuery()
 
 //Rebuild record structure before calculation
 int
-TRTParm::RecBuild( const char *key, int mode  )
+TRTParm::RecBuild( const std::string& key, int mode  )
 {
 
 AGAIN_SETUP:
@@ -434,7 +434,7 @@ AGAIN_SETUP:
           break;
         }
     }
-    rpp->What = *(key + MAXSYMB+MAXDRGROUP+MAXDCNAME+MAXSYMB); // Foolproof !
+    rpp->What = *(key.c_str() + MAXSYMB+MAXDRGROUP+MAXDCNAME+MAXSYMB); // Foolproof !
 
     switch( rpp->Mode )
     {
@@ -546,7 +546,7 @@ void TRTParm::exprE_calc()
 
 //Recalc record structure
 void
-TRTParm::RecCalc( const char *key )
+TRTParm::RecCalc( const std::string& key )
 {
   short ij, i, j;
   double P_old, P, TC;

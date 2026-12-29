@@ -881,11 +881,11 @@ void TObjectTable::CmSDRef()
             {
                 // setValue();
                 if( !TDataBase::isPattern(str) )  // pattern
-                    TSData::pm->RecSave( sd_key.c_str(), false );
+                    TSData::pm->RecSave( sd_key, false );
             }
         }
         time_t tim;
-        TSData::pm->TryRecInp( str.c_str(), tim, 0 );
+        TSData::pm->TryRecInp( str, tim, 0 );
 
         //if( rt[RT_SDATA].Find( str.c_str() ) >= 0)
         //    TSData::pm->RecInput( str );

@@ -3,7 +3,7 @@ on:
   push:
     branches:
       - help_generation_ci1
-      - db_defaults   # TEMPORARY: branch test
+      - db_defaults1   # TEMPORARY: branch test
 
 jobs:
   build:

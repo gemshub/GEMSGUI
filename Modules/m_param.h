@@ -220,7 +220,7 @@ public:
     void dyn_kill(int i=0) override;
     void dyn_new(int i=0) override;
     void set_def(int i=0) override;
-    void DeleteRecord( const char *key, bool errinNo=true ) override;
+    void DeleteRecord( const std::string& key, bool errinNo=true ) override;
     void MakeQuery() override;
     const char* GetHtml() override;
 

@@ -133,8 +133,8 @@ public:
 
     void RecInput( const std::string& key ) override;
     void MakeQuery() override;
-    int RecBuild( const char *key, int mode = VF_UNDEF ) override;
-    void RecCalc( const char *key ) override;
+    int RecBuild( const std::string& key, int mode = VF_UNDEF ) override;
+    void RecCalc( const std::string& key ) override;
     void RecordPlot( const char *key ) override;
     std::string  GetKeyofRecord( const std::string& oldKey,
        const std::string& strTitle, int keyType ) override;

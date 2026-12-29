@@ -1034,7 +1034,7 @@ void TPhase::MakeQuery()
 
 
 //Remake/Create mode: rebuild Phase record structure before calculations
-int TPhase::RecBuild( const char *key, int mode  )
+int TPhase::RecBuild( const std::string& key, int mode  )
 {
     ///TCStringArray aDclist;
     ///TCStringArray aPhlist;
@@ -1277,7 +1277,7 @@ AGAIN_SETUP:
 
 //Recalc record structure
 void
-TPhase::RecCalc( const char *key )
+TPhase::RecCalc( const std::string& key )
 {
     bool getDCC = false;
 
@@ -1545,7 +1545,7 @@ void TPhase::CopyRecords( const std::string& prfName, TCStringArray& aPHnoused,
             if(compressible_record)
             {
                 CompressRecord( cnt, aDCused );
-                RecSave(key_from_template.c_str());
+                RecSave(key_from_template);
             }
         }
         else
@@ -1569,7 +1569,7 @@ void TPhase::CopyRecords( const std::string& prfName, TCStringArray& aPHnoused,
             str = str1 + ":" + str;
             CompressRecord( cnt, aDCused );
             //Point SaveRecord
-            if( AddRecordTest( str.c_str(), fnum_ ))
+            if( AddRecordTest( str, fnum_ ))
             {  aICkey_new.push_back( stt );  // 30/11/2006
                 for(int isd=0; isd<php->Nsd; isd++)
                 {

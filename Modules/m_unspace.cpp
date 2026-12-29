@@ -1058,7 +1058,7 @@ TUnSpace::MakeQuery()
 
 //Rebild record structure before calc
 int
-TUnSpace::RecBuild( const char *key, int mode  )
+TUnSpace::RecBuild( const std::string& key, int mode  )
 {
   bool set_def = false;
 
@@ -1090,7 +1090,7 @@ AGAIN:
 
 //Recalc record structure
 void
-TUnSpace::RecCalc( const char *key )
+TUnSpace::RecCalc( const std::string& key )
 {
     int nAdapt = 1;
 

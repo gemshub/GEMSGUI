@@ -376,7 +376,7 @@ void TProfil::TestChangeProfile()
             // read SysEq record
             aSE->RecInput( pkey );
             aMT->InsertChanges( aIComp, aPhase, aDComp  );
-            aMT->RecSave( aList[i].c_str(), true );
+            aMT->RecSave( aList[i], true );
         }
     }
 
@@ -396,7 +396,7 @@ void TProfil::TestChangeProfile()
         aSE->InsertChanges( aIComp, aCompos, aPhase, aDComp );
         syst->loadData( false );
         syst->SyTestSizes(); //  Sveta 16/11/99
-        aSE->RecSave( aList[i].c_str(), true );
+        aSE->RecSave( aList[i], true );
     }
 
     // Insert changes to DUALTH
@@ -416,7 +416,7 @@ void TProfil::TestChangeProfile()
                              "Detecting changes in DUALTH", 90+(5*i/aList.size()) );
             aDU->RecInput( aList[i] );
             aDU->InsertChanges( aIComp  );
-            aDU->RecSave( aList[i].c_str(), true );
+            aDU->RecSave( aList[i], true );
         }
 
     }
@@ -440,7 +440,7 @@ void TProfil::TestChangeProfile()
             //    aPB->ods_link(0);
             aPB->RecInput( aList[i] );
             aPB->InsertChanges( aIComp, aPhase, aDComp );
-            aPB->RecSave( aList[i].c_str(), true );
+            aPB->RecSave( aList[i], true );
         }
         //        aPB->ods_link(1);
         //        aPB->din_kill(1);
@@ -547,7 +547,7 @@ AGAIN:
         if( outFile )
             outMultiTxt( str_file.c_str(), true );
         if( goodCalc )  // Comment out for testing saving bad results (BugIssue0018)
-            aSE->RecSave( aList[i].c_str(), true );
+            aSE->RecSave( aList[i], true );
     }
     if( outFile )
     {
@@ -611,13 +611,13 @@ void TProfil::ShowDBWindow( const char *objName, int nLine )
         if( mup->DCS[nLine] == SRC_DCOMP )
         {
             //        TDComp::pm->RecInput( s );
-            TDComp::pm->TryRecInp( s.c_str(), tr, 0 );
+            TDComp::pm->TryRecInp( s, tr, 0 );
             TDComp::pm->Show(window(), title, false/*true*/);
         }
         else
         {
             //              TReacDC::pm->RecInput( s );
-            TReacDC::pm->TryRecInp( s.c_str(), tr, 0 );
+            TReacDC::pm->TryRecInp( s, tr, 0 );
             TReacDC::pm->Show(window(), title, false/*true*/);
         }
         break;

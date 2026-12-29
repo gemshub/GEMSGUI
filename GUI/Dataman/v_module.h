@@ -149,15 +149,15 @@ public:
     virtual std::string GetKeyofRecord(const std::string& oldKey, const std::string& strTitle, int keyType);
     /// opens window with 'Remake record' parameters
     virtual void MakeQuery(); //!!??
-    virtual void RecSave(const char *key, bool onOld= true);
+    virtual void RecSave(const std::string& key, bool onOld= true);
     virtual void RecInput(const std::string& key);
-    virtual int RecBuild(const char *key, int mode = VF_UNDEF);
-    virtual void RecCalc(const char *key);
-    virtual void TryRecInp(const char *key, time_t& time, int q, bool save = true);
-    virtual void AddRecord(const char* key);
-    virtual void AddRecord(const char* key, int& fnum);
-    virtual int AddRecordTest(const char* key, int& fnum );
-    virtual void DeleteRecord(const char *key, bool errifNo = true);
+    virtual int RecBuild(const std::string& key, int mode = VF_UNDEF);
+    virtual void RecCalc(const std::string& key);
+    virtual void TryRecInp(const std::string& key, time_t& time, int q, bool save = true);
+    virtual void AddRecord(const std::string& key);
+    virtual void AddRecord(const std::string& key, int& fnum);
+    virtual int AddRecordTest(const std::string& key, int& fnum );
+    virtual void DeleteRecord(const std::string& key, bool errifNo = true);
     virtual bool ImplementedPrint() const
     { return false; }
     virtual void RecordPrint(const char *key=nullptr);

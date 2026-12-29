@@ -511,7 +511,7 @@ void TGtDemo::RecInput( const std::string& key )
 }
 
 //Rebild record structure before calc
-int TGtDemo::RecBuild( const char *key, int mode  )
+int TGtDemo::RecBuild( const std::string& key, int mode  )
 {
     TProfil *aPa=TProfil::pm;
     char tbuf[100];
@@ -655,7 +655,7 @@ void TGtDemo::gd_rec_read( int nI )
 }
 
 //Recalculate the GtDemo record
-void TGtDemo::RecCalc( const char *key )
+void TGtDemo::RecCalc( const std::string& key )
 {
     if( !pVisor->ProfileMode  && gdp->nRT == RT_SYSEQ )
         Error( GetName(), "E02GDexec: Please, do it in the Equilibria Calculation mode" );

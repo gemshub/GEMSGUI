@@ -211,9 +211,9 @@ public:
 
     void RecInput( const std::string& key ) override;
     void MakeQuery() override;
-    int RecBuild( const char *key, int mode = VF_UNDEF ) override;
-    void RecCalc( const char *key ) override;
-    void RecSave( const char *key, bool onOld ) override;
+    int RecBuild( const std::string& key, int mode = VF_UNDEF ) override;
+    void RecCalc( const std::string& key ) override;
+    void RecSave( const std::string& key, bool onOld ) override;
     const char* GetHtml() override;
 
     // set to 1 if have been calculated equation state for this record

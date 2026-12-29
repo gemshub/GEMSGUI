@@ -891,7 +891,7 @@ void TGEM2MT::MakeQuery()
 }
 
 //Rebild record structure before calc
-int TGEM2MT::RecBuild( const char *key, int mode )
+int TGEM2MT::RecBuild( const std::string& key, int mode )
 {
     if( !pVisor->ProfileMode )
       Error( GetName(), "E09DTrem: Please, do it in the Project mode!" );
@@ -953,7 +953,7 @@ void TGEM2MT::FreeNa()
 
 
 //Calculate record
-void TGEM2MT::RecCalc( const char * key )
+void TGEM2MT::RecCalc( const std::string& key )
 {
  try {
     bool iRet;
@@ -1107,7 +1107,7 @@ void TGEM2MT::savePoint( )
          // save GEM2MT recort
          mtp->iStat = AS_RUN;
          std::string key_str = db->PackKey();
-         RecSave( key_str.c_str() );
+         RecSave( key_str );
          //na->GEM_init( path.c_str(), 0, true );//test
        }
  }

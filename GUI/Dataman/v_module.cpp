@@ -173,7 +173,7 @@ bool TCModule::MessageToSave()
             return false;
 
         if( res == VF3_1 )
-            RecSave( key_str.c_str() );
+            RecSave( key_str );
     }
     contents_changed = false;
 
@@ -302,7 +302,7 @@ std::string TCModule::CurrentKey()
 
 // Save record structure
 
-void TCModule::RecSave( const char *key, bool onOld )
+void TCModule::RecSave( const std::string& key, bool onOld )
 {
     if(db==nullptr) {
         return;
@@ -350,7 +350,7 @@ void TCModule::SaveCurrentKey()
         if(  str.empty() )
             return ;
     }
-    RecSave( str.c_str() );
+    RecSave( str );
 }
 
 void TCModule::SaveAs()
@@ -379,11 +379,11 @@ AGN:
         }
     }
 
-    RecSave( str.c_str(), false );
+    RecSave( str, false );
 }
 
 // Delete record with key
-void TCModule::DeleteRecord(const char *key, bool errifNo)
+void TCModule::DeleteRecord(const std::string& key, bool errifNo)
 {
     if(db==nullptr) {
         return;
@@ -406,7 +406,7 @@ void TCModule::DeleteCurrent()
     if( !vfQuestion(window(), GetName(),
                     "Confirm deletion of data record keyed "+str ))
         return;
-    DeleteRecord( str.c_str() );
+    DeleteRecord( str );
     contents_changed = false;
 }
 
@@ -444,7 +444,7 @@ void TCModule::RunFilter()
 
 // Rebuild dialog for the record structure before calc
 // To be converted into wizard form
-int TCModule::RecBuild(const char *key, int mode)
+int TCModule::RecBuild(const std::string& key, int mode)
 {
     if(db==nullptr) {
         return VF3_3;
@@ -500,14 +500,14 @@ void TCModule::RunDerive()
         Error( GetName(), "E2 Cannot save under record key template, or record contents are not yet loaded!");
 
     check_input( db->UnpackKey(), 0 );  // SD 18/11/2008
-    RecBuild( str.c_str(), VF_REMAKE );
+    RecBuild( str, VF_REMAKE );
     set_string("Remake finished OK. "
                " It is recommended to re-calculate the data.");
 }
 
 
 // Calculate record
-void TCModule::RecCalc(const char*)
+void TCModule::RecCalc(const std::string&)
 {
     contents_changed = true;
 }
@@ -528,7 +528,7 @@ void  TCModule::RunCalc()
     set_string("Calculation... ");
     clock_t t_start11, t_end11;
     t_start11 = clock();
-    RecCalc( str.c_str() );
+    RecCalc( str );
 
     // 19/02/2007 Sveta
     t_end11 = clock();
@@ -562,7 +562,7 @@ AGN:
 
     str = db->UnpackKey();
     check_input(str, 0 ); // SD 18/11/2008
-    RecBuild( str. c_str(), VF_REMAKE );
+    RecBuild( str, VF_REMAKE );
     set_string("Remake of the new record finished OK. "
                " It is recommended to re-calculate the data.");
 }
@@ -588,13 +588,13 @@ AGN:
 
     str = db->UnpackKey();
     check_input(str, 0); // SD 18/11/2008
-    RecBuild( str.c_str(), VF_CLEARALL );
+    RecBuild( str, VF_CLEARALL );
     set_string("Remake of the new record finished OK. "
                " It is recommended to re-calculate the data");
 }
 
 // Test record with key
-void TCModule::TryRecInp(const char *_key, time_t& time_s, int q, bool save)
+void TCModule::TryRecInp(const std::string& _key, time_t& time_s, int q, bool save)
 {
     if(db==nullptr) {
         return;
@@ -648,7 +648,7 @@ void TCModule::TryRecInp(const char *_key, time_t& time_s, int q, bool save)
         pVisor->OpenModule(pVisor->window(), nRT);
         std::string str1 = db->UnpackKey();
         check_input(str1);
-        RecBuild( str.c_str() );
+        RecBuild( str );
         set_string("Remake of the new record finished OK. "
                    " It is recommended to re-calculate the data");
         pVisor->Update();
@@ -710,7 +710,7 @@ AGN:
     } // ErrorIf( Rnum>=0, GetName(), "This record alredy exist!");
 
     check_input(str, 0);
-    RecBuild( str.c_str(), VF_REMAKE );
+    RecBuild( str, VF_REMAKE );
     set_string("Remake of the new record finished OK. "
                " It is recommended to re-calculate the data.");
 }
@@ -736,7 +736,7 @@ AGN:
     } // ErrorIf( Rnum>=0, GetName(), "This record alredy exist!");
 
     check_input(str, 0);
-    RecBuild( str.c_str(), VF_CLEARALL );
+    RecBuild( str, VF_CLEARALL );
     set_string("Remake of the new record finished OK. "
                " It is recommended to re-calculate data");
 }
@@ -904,7 +904,7 @@ void TCModule::ReOpenFileList()
 }
 
 // Adds the record
-void TCModule::AddRecord(const char* key )
+void TCModule::AddRecord(const std::string& key )
 {
     if(db) {
       db->addRecord(window(), key);
@@ -912,7 +912,7 @@ void TCModule::AddRecord(const char* key )
 }
 
 // Adds the record, or all records to file Sveta 15/06/01
-void TCModule::AddRecord(const char* key, int& fnum)
+void TCModule::AddRecord(const std::string& key, int& fnum)
 {
     if(db) {
         db->addRecord(window(), key, fnum);
@@ -920,7 +920,7 @@ void TCModule::AddRecord(const char* key, int& fnum)
 }
 
 // Test unique keys name before add the record(s)
-int TCModule::AddRecordTest(const char* key, int& fnum )
+int TCModule::AddRecordTest(const std::string& key, int& fnum )
 {
     if(db==nullptr) {
         return 0;
@@ -937,7 +937,7 @@ AGN:
             return 0;
         goto AGN;
     }
-    AddRecord( str.c_str(), fnum );
+    AddRecord( str, fnum );
     return 1;
 }
 
@@ -1255,7 +1255,7 @@ void TCModule::DelList()
                 continue;
             }
         }
-        DeleteRecord( aKey[i].c_str(), false );
+        DeleteRecord( aKey[i], false );
     }
     db->SetKey( ALLKEY );
 }
@@ -1276,7 +1276,7 @@ void TCModule::Transfer()
         db->readRecord(aKey[i]);
         auto oldfile = db->activeFileIndex();
         db->deleteRecord(aKey[i]);
-        AddRecord( aKey[i].c_str(), fnum );
+        AddRecord( aKey[i], fnum );
         if( fnum == -2 ) {
             db->addRecord(aKey[i], oldfile);
             break;
@@ -1362,14 +1362,14 @@ void TCModule::CopyRecordsList(bool if_rename)
             fnum = db->activeFileIndex();
             db->deleteRecord(aKey[i]);
             //Point SaveRecord
-            if( !AddRecordTest( str.c_str(), fnum ))
+            if( !AddRecordTest( str, fnum ))
                 db->addRecord(aKey[i], fnum );
             //db->AddRecordToFile( str.c_str(), fnum );
         }
         else
         {
             //Point SaveRecord
-            AddRecordTest( str.c_str(), fnum );
+            AddRecordTest( str, fnum );
             if( fnum == -2 )
                 break;
         }

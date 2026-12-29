@@ -842,7 +842,7 @@ TProcess::MakeQuery()
 
 //Rebuild record structure before calc
 int
-TProcess::RecBuild( const char *key, int mode  )
+TProcess::RecBuild( const std::string& key, int mode  )
 {
 
     TProfil *aPa=TProfil::pm;
@@ -1198,7 +1198,7 @@ void TProcess::CalcEquat(  )
 
 //Recalc record structure
 void
-TProcess::RecCalc( const char *key )
+TProcess::RecCalc( const std::string& key )
 {
     TProfil* PRof = dynamic_cast<TProfil*>(aMod[RT_PARAM].get());
     TProfil::pm->userCancel1 = false;
@@ -1252,7 +1252,7 @@ pep->ccTime = 0.0;
                     return;
             if( res == VF3_1 )
             {
-               RecordPlot( key );
+               RecordPlot( key.c_str() );
                pointShow = START_;
            }
         }

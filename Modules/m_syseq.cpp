@@ -70,7 +70,7 @@ void TSysEq::RecInput( const std::string& key )
 
 //Save record structure
 void
-TSysEq::RecSave( const char *key, bool onOld )
+TSysEq::RecSave( const std::string& key, bool onOld )
 {
     if( pVisor->ProfileMode  )
     { // test system and pack
@@ -117,7 +117,7 @@ void TSysEq::MakeQuery()
 
 //Rebild record structure before calc
 int
-TSysEq::RecBuild( const char *key, int mode  )
+TSysEq::RecBuild( const std::string& key, int mode  )
 {
     if( !pVisor->ProfileMode )
         Error( GetName(), "Invalid mode!");
@@ -206,7 +206,7 @@ TSysEq::RecBuild( const char *key, int mode  )
 
 //Recalc record structure
 void
-TSysEq::RecCalc( const char *key )
+TSysEq::RecCalc( const std::string& key )
 {
     if( !pVisor->ProfileMode )
         Error( GetName(), "Invalid mode!");

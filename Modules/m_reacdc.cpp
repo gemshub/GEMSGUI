@@ -422,7 +422,7 @@ TReacDC::MakeQuery()
 
 //Rebuild record structure before calculation
 
-int TReacDC::RecBuild( const char *key, int mode  )
+int TReacDC::RecBuild( const std::string& key, int mode  )
 {
     int  Nc1=0, Nn1=0, Nf1=0, Nr1=0;
     int CM,CE,CV;
@@ -479,7 +479,7 @@ int TReacDC::RecBuild( const char *key, int mode  )
     }
 AGAIN_MOD:
     int ret = TCModule::RecBuild( key, mode );
-    memcpy( rcp->pstate, key/*rt[nRT].UnpackKey()*/, RE_RKLEN );
+    memcpy( rcp->pstate, key.c_str()/*rt[nRT].UnpackKey()*/, RE_RKLEN );
     if( ret == VF3_3 && !( !rcp->PreC || rcp->PreC == ' ' ) )
         return ret;
     if( ret == VF3_1 )
@@ -617,7 +617,7 @@ AGAINRC:
 
 //Calculate record
 void
-TReacDC::RecCalc( const char* key )
+TReacDC::RecCalc( const std::string& key )
 {
     int i,q;
 //    RecStatus oldStatus;
@@ -629,7 +629,7 @@ TReacDC::RecCalc( const char* key )
     w_dyn_new();
     try
     {
-        Recalc( q, key );
+        Recalc( q, key.c_str() );
         w_dyn_kill();
     }
     catch( TError& xcpt )
@@ -1736,7 +1736,7 @@ const char* TReacDC::GetHtml()
 
 // Test record with key
 void
-TReacDC::TryRecInp( const char *key_, time_t& time_s, int q, bool save )
+TReacDC::TryRecInp( const std::string& key_, time_t& time_s, int q, bool save )
 {
     TCStringArray aDclist;
     if(save) {
@@ -1769,7 +1769,7 @@ TReacDC::TryRecInp( const char *key_, time_t& time_s, int q, bool save )
             msg +=  GetName();
             msg += ": Data record not found, \n"
                    " key  '";
-            msg += char_array_to_string( key_, db->KeyLen() );
+            msg += char_array_to_string( key_.c_str(), db->KeyLen() );
             msg += "'.\n Maybe, a database file is not linked to chain.\n";
             if( pVisor->ProfileMode )
                 Error( GetName(), msg );
@@ -1787,7 +1787,7 @@ TReacDC::TryRecInp( const char *key_, time_t& time_s, int q, bool save )
             pVisor->OpenModule(window(), nRT,0,true);
             std::string str1 = db->UnpackKey();
             check_input(str1);
-            RecBuild( str.c_str() );
+            RecBuild( str );
             set_string("Remake of new record finished OK. "
                       " It is recommended to re-calculate the data");
             pVisor->Update();
@@ -1800,7 +1800,7 @@ TReacDC::TryRecInp( const char *key_, time_t& time_s, int q, bool save )
         msg += GetName();
         msg += " is corrupt,\n"
                "data record key '";
-        msg += char_array_to_string( key_, db->KeyLen() );
+        msg += char_array_to_string( key_.c_str(), db->KeyLen() );
         msg += "'\n Try to backup/restore or compress files in this database chain!";
         Error( GetName(),  msg );
     }
@@ -1915,7 +1915,7 @@ void TReacDC::CopyRecords( const std::string& prfName, TCIntArray& cnt,
         strip( str1 );
         str = str1 + ":" + str;
      //Point SaveRecord
-        if( AddRecordTest( str.c_str(), fnum_ ))
+        if( AddRecordTest( str, fnum_ ))
         {
             aICkey_new.push_back( stt );  // 30/11/2006
             for(int isd=0; isd<rcp->Nsd; isd++)

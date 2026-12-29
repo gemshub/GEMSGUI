@@ -450,7 +450,7 @@ void TDComp::MakeQuery()
 }
 
 // Remake or create DComp record structure
-int TDComp::RecBuild( const char *key, int mode  )
+int TDComp::RecBuild( const std::string& key, int mode  )
 {
     int CM, CE, CV;
     //  int q=0;
@@ -610,13 +610,13 @@ bool TDComp::CheckFtP( std::string& msg )
 // 19/10/1999: variable _S was changed to S_1
 // DM 29.10.2024 if TCst and Pst other than standard values 25 C 1 bar, possible to be entered by the user in ReacDC
 
-void TDComp::RecCalc(const char *key )      // dcomp_test
+void TDComp::RecCalc(const std::string& key )      // dcomp_test
 {
     RecCalc(key , dcp->TCst, dcp->Pst);
 }
 
 
-void TDComp::RecCalc(const char *key , double TCst, double Pst)      // dcomp_test
+void TDComp::RecCalc(const std::string& key , double TCst, double Pst)      // dcomp_test
 {
     int st, st1, stG, stH, stS, stdG, stdH, stdS;
     double Z, MW, foS, T, Tr, TrfoS, G, H, S, S_1, dG, dH, dS, Ro, nj;
@@ -1375,7 +1375,7 @@ const char* TDComp::GetHtml()
 
 
 // Test record with key
-void TDComp::TryRecInp( const char *key_, time_t& time_s, int q, bool save )
+void TDComp::TryRecInp( const std::string& key_, time_t& time_s, int q, bool save )
 {
 
     TCStringArray aDclist;
@@ -1408,7 +1408,7 @@ void TDComp::TryRecInp( const char *key_, time_t& time_s, int q, bool save )
             msg +=  GetName();
             msg += ": Data record not found, \n"
                    " key  '";
-            msg += char_array_to_string( key_, db->KeyLen() );
+            msg += char_array_to_string( key_.c_str(), db->KeyLen() );
             msg += "'.\n Maybe, a database file is not linked.\n";
             if( pVisor->ProfileMode )
                 Error( GetName(), msg );
@@ -1426,7 +1426,7 @@ void TDComp::TryRecInp( const char *key_, time_t& time_s, int q, bool save )
             pVisor->OpenModule(window(), nRT,0,true);
             auto str1 = db->UnpackKey();
             check_input(str1);
-            RecBuild( str.c_str() );
+            RecBuild( str );
             set_string(" W20DCrun: Remake of the new record finished OK. "
                       " It is recommended to re-calculate the data.");
             pVisor->Update();
@@ -1439,7 +1439,7 @@ void TDComp::TryRecInp( const char *key_, time_t& time_s, int q, bool save )
         msg += GetName();
         msg += " is corrupt,\n"
                "Data record key '";
-        msg += char_array_to_string( key_, db->KeyLen() );
+        msg += char_array_to_string( key_.c_str(), db->KeyLen() );
         msg += "'\n Try to backup/restore or compress files in this database chain!";
         Error( GetName(),  msg );
     }
@@ -1556,7 +1556,7 @@ void TDComp::CopyRecords( const std::string& prfName, TCIntArray& cnt,
         strip( str1 );
         str = str1 + ":" + str;
      // Point SaveRecord
-     if( AddRecordTest( str.c_str(), fnum_ ))
+     if( AddRecordTest( str, fnum_ ))
      {  aICkey_new.push_back( stt );  // 30/11/2006
         for(int isd=0; isd<dcp->Nsd; isd++)
         { std::string sdkey = char_array_to_string( dcp->sdref[isd],V_SD_RKLEN);

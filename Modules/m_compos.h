@@ -124,8 +124,8 @@ public:
 
     void RecInput( const std::string& key ) override;
     void MakeQuery() override;
-    int RecBuild( const char *key, int mode = VF_UNDEF ) override;
-    void RecCalc( const char *key ) override;
+    int RecBuild( const std::string& key, int mode = VF_UNDEF ) override;
+    void RecCalc( const std::string& key ) override;
     double Reduce_Conc( char UNITP, double Xe, double DCmw, double Vm,
      double R1, double Msys, double Mwat, double Vaq, double Maq, double Vsys);
     double MolWeight( int N, double *ICaw, double *Smline );

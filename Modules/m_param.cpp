@@ -771,7 +771,7 @@ void TProfil::CmReadMulti(const char* path)
 
 //Delete record with key
 void
-TProfil::DeleteRecord( const char *key, bool /*errifNo*/ )
+TProfil::DeleteRecord( const std::string& key, bool /*errifNo*/ )
 {
     TCStringArray aList;
     //TCIntArray anR;
@@ -788,35 +788,35 @@ TProfil::DeleteRecord( const char *key, bool /*errifNo*/ )
                 K_ANY, K_ANY, K_ANY, K_ANY, K_ANY, K_ANY, K_ANY, K_END });
     rt[RT_SYSEQ]->getKeysList( pkey, aList);
     for( i=0; i< aList.size(); i++)
-        TSysEq::pm->DeleteRecord(aList[i].c_str());
+        TSysEq::pm->DeleteRecord(aList[i]);
 
     aList.clear();    //PROCES
     pkey = rt[RT_PROCES]->makeKey(RT_PARAM, {{RT_PARAM, 0},
                K_ANY, K_ANY, K_ANY, K_ANY, K_ANY, K_ANY, K_ANY, K_ANY, K_ANY, K_END });
     rt[RT_PROCES]->getKeysList( pkey, aList);
     for( i=0; i< aList.size(); i++)
-        TProcess::pm->DeleteRecord(aList[i].c_str());
+        TProcess::pm->DeleteRecord(aList[i]);
 
     aList.clear();    //UNSPACE
     pkey = rt[RT_UNSPACE]->makeKey(RT_PARAM, {{RT_PARAM, 0},
             K_ANY, K_ANY, K_ANY, K_ANY, K_ANY, K_ANY, K_ANY, K_ANY, K_ANY, K_END });
     rt[RT_UNSPACE]->getKeysList( pkey, aList);
     for( i=0; i< aList.size(); i++)
-        TUnSpace::pm->DeleteRecord(aList[i].c_str());
+        TUnSpace::pm->DeleteRecord(aList[i]);
 
     aList.clear();    //GTDEMO
     pkey = rt[RT_GTDEMO]->makeKey(RT_PARAM, {{RT_PARAM, 0},
                 K_ANY, K_ANY, K_ANY, K_ANY, K_END});
     rt[RT_GTDEMO]->getKeysList( pkey, aList);
     for( i=0; i< aList.size(); i++)
-        TGtDemo::pm->DeleteRecord(aList[i].c_str());
+        TGtDemo::pm->DeleteRecord(aList[i]);
 
     aList.clear();    //DUALTH
     pkey = rt[RT_DUALTH]->makeKey(RT_PARAM, {{RT_PARAM, 0},
         K_ANY, K_ANY, K_ANY, K_ANY, K_ANY, K_ANY, K_ANY, K_ANY, K_END });
     rt[RT_DUALTH]->getKeysList( pkey, aList);
     for( i=0; i< aList.size(); i++)
-        TDualTh::pm->DeleteRecord(aList[i].c_str());
+        TDualTh::pm->DeleteRecord(aList[i]);
 
     rt[nRT]->deleteRecord(key);
 }

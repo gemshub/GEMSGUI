@@ -423,7 +423,7 @@ TEST2:
     for( k=0; k<aPhaseList.size(); k++)
     {
         // test and load keys of DCOMP anf REACDC
-        aPH->TryRecInp( aPhaseList[k].c_str(), tim, 0 );
+        aPH->TryRecInp( aPhaseList[k], tim, 0 );
         if( aPH->php->nDC > 1 && SPHP==0 )
             continue;
         if( aPH->php->nDC <= 1 && SPHP==1 )

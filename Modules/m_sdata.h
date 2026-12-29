@@ -72,13 +72,13 @@ public:
     void dyn_new( int i=0) override;
     void set_def( int i=0) override;
 
-    int RecBuild( const char *key, int mode = VF_UNDEF ) override;
-    void RecSave( const char *key, bool onOld ) override; // Added 09.04.03 KD
+    int RecBuild( const std::string& key, int mode = VF_UNDEF ) override;
+    void RecSave( const std::string& key, bool onOld ) override; // Added 09.04.03 KD
     bool ImplementedPrint() const override
     { return true; }
     void RecordPrint( const char *key=0 ) override; //sddata key
     void CopyRecords( const std::string& prfName, std::set<std::string>& SDlist );
-    void TryRecInp( const char *key_, time_t& time_s, int q, bool save = true ) override;
+    void TryRecInp( const std::string& key_, time_t& time_s, int q, bool save = true ) override;
 
 
     //void CmHelp();

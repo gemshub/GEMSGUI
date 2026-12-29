@@ -278,8 +278,8 @@ public:
 
     void RecInput( const std::string& key ) override;
     void MakeQuery() override;
-    int RecBuild( const char *key, int mode = VF_UNDEF ) override;
-    void RecCalc( const char *key ) override;
+    int RecBuild( const std::string& key, int mode = VF_UNDEF ) override;
+    void RecCalc( const std::string& key ) override;
     //void CmHelp();
     const char* GetHtml() override;
 

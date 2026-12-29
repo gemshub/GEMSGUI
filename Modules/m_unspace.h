@@ -410,8 +410,8 @@ public:
 
     void RecInput( const std::string& key ) override;
     void MakeQuery() override;
-    int RecBuild( const char *key, int mode = VF_UNDEF ) override;
-    void RecCalc( const char *key ) override;
+    int RecBuild( const std::string& key, int mode = VF_UNDEF ) override;
+    void RecCalc( const std::string& key ) override;
     bool ImplementedPrint() const override
     { return true; }
     void RecordPrint( const char *key=0 ) override; //sddata key

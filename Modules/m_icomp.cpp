@@ -108,7 +108,7 @@ void TIComp::set_def( int q)
     dyn_new();
 }
 
-int TIComp::RecBuild( const char *key, int mode  )
+int TIComp::RecBuild( const std::string& key, int mode  )
 {
     int bldType = mode;
     if( bldType == VF_UNDEF )
@@ -223,7 +223,7 @@ void TIComp::CopyElements( const std::string& prfName,
         strip( str1 );
         str = str1 + ":" + str;
         //Point SaveRecord
-        if( AddRecordTest( str.c_str(), fnum_ ))
+        if( AddRecordTest( str, fnum_ ))
             aICkey_new.push_back( stt );  // 30/11/2006
     }
 

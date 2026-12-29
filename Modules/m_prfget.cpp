@@ -245,9 +245,9 @@ AGAIN:
         }
 
         if( remakeRec )
-            RecBuild( key_str.c_str(), VF_REMAKE );  // Edit flags
+            RecBuild( key_str, VF_REMAKE );  // Edit flags
         else
-            RecBuild( key_str.c_str(), VF_BYPASS );
+            RecBuild( key_str, VF_BYPASS );
 
 
         pVisor->Message("Loading Modelling Project",
@@ -296,8 +296,8 @@ AGAIN:
             DeleteOldList();
         }
 
-        // save results   RecSave(str.c_str());
-        AddRecord( key_str.c_str() );
+        // save results   RecSave(str);
+        AddRecord( key_str );
 
     }
     catch( TError& /*xcpt*/ )
@@ -364,9 +364,9 @@ AGAIN:
         }
 
         if( remakeRec )
-            RecBuild( key_str.c_str(), VF_REMAKE );  // Edit flags
+            RecBuild( key_str, VF_REMAKE );  // Edit flags
         else
-            RecBuild( key_str.c_str(), VF_BYPASS );
+            RecBuild( key_str, VF_BYPASS );
 
         pVisor->Message("Loading Modelling Project",
                          "Opening database files to Project", 5  );
@@ -417,8 +417,8 @@ AGAIN:
             DeleteOldList();
         }
 
-        // save results   RecSave(str.c_str());
-        AddRecord( key_str.c_str() );
+        // save results   RecSave(str);
+        AddRecord( key_str );
 
     }
     catch( TError& /*xcpt*/ )
@@ -494,7 +494,7 @@ void TProfil::deriveSystat()
     std::string keyp = rt[RT_SYSEQ]->UnpackKey();
     if(TDataBase::isPattern(keyp))
         Error("SyStat", "Undefined current record!");
-    int ret = TSysEq::pm->RecBuild( keyp.c_str(), VF_REMAKE );
+    int ret = TSysEq::pm->RecBuild( keyp, VF_REMAKE );
 
     // unpack to SYSTEM structure
     syst->loadData( false, ret );  // set def and unpack syseq to system
@@ -548,7 +548,7 @@ AGAIN:
         //Error("SyStat", "This record already exists!");
     }
 
-    int ret = TSysEq::pm->RecBuild( str.c_str(), mode );
+    int ret = TSysEq::pm->RecBuild( str, mode );
     syst->loadData( true, ret ); // set def and unpack syseq to system
     // Test MULTY for change (if new System cfg or T, P - new)
     std::string keyp = rt[RT_SYSEQ]->UnpackKey();

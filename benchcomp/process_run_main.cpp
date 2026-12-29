@@ -92,7 +92,7 @@ int main(int argc, char* argv[])
                 }
             };
             dumpGt(out + ".stored");
-            TGtDemo::pm->RecCalc(key.c_str());
+            TGtDemo::pm->RecCalc(key);
             dumpGt(out);
             std::cout << "GtDemo done\n";
             pVisor->CanClose();
@@ -262,7 +262,7 @@ int main(int argc, char* argv[])
                 for (long j = 0; j < ny; ++j) f << aObj[o_pcy0]->Get(i, j) << (j + 1 < ny ? '\t' : '\n');
             }
         }
-        TProcess::pm->RecCalc(key.c_str());
+        TProcess::pm->RecCalc(key);
 
         // the process result table: one row per step, x0 = abscissa columns, y0 = sampled values
         const long nr = aObj[o_pcx0]->GetN(), nx = aObj[o_pcx0]->GetM(), ny = aObj[o_pcy0]->GetM();

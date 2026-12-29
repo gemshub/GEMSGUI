@@ -1,7 +1,7 @@
 #pragma once
 
 #define GEMSGUI_VERSION "3.12.1"
-#define GEMSGUI_VERSION_HASH "9bf4ad85"
+#define GEMSGUI_VERSION_HASH "d9b3cb5b"
 #define GEMSGUI_GIT_BRANCH "db_defaults"
 #define GEMSGUI_OSX "Linux"
 #define GEMSGUI_COMPILER_ID "GNU"

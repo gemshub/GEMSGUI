@@ -101,7 +101,7 @@ void TSData::dyn_kill(int)
 }
 
 //Rebuild record structure before calc
-int TSData::RecBuild( const char *key, int mode  )
+int TSData::RecBuild( const std::string& key, int mode  )
 {
 AGAIN:
     int ret = TCModule::RecBuild( key, mode );
@@ -115,7 +115,7 @@ AGAIN:
 }
 
 //Save record structure - added 09.04.03 KD
-void TSData::RecSave( const char *key, bool onOld )
+void TSData::RecSave( const std::string& key, bool onOld )
 {
     TCModule::RecSave( key, onOld );
 }
@@ -183,7 +183,7 @@ void TSData::CopyRecords( const std::string& prfName, std::set<std::string>& SDl
 
       //Point SaveRecord
       if(!db->existsRecord(str)) {
-        AddRecordTest( str.c_str(), fnum_ );
+        AddRecordTest( str, fnum_ );
       }
     }
 
@@ -194,7 +194,7 @@ void TSData::CopyRecords( const std::string& prfName, std::set<std::string>& SDl
 }
 
 // Test record with key
-void TSData::TryRecInp( const char *key_, time_t& time_s, int q, bool )
+void TSData::TryRecInp( const std::string& key_, time_t& time_s, int q, bool )
 {
     TCStringArray aSDlist;
     if( ! MessageToSave() )
@@ -222,7 +222,7 @@ void TSData::TryRecInp( const char *key_, time_t& time_s, int q, bool )
             msg +=  GetName();
             msg += ": Data record not found, \n"
                    " key  '";
-            msg += char_array_to_string( key_, db->KeyLen() );
+            msg += char_array_to_string( key_.c_str(), db->KeyLen() );
             msg += "'.\n Maybe, a database file is not linked.\n";
             Error( GetName(), msg );
         }
@@ -232,7 +232,7 @@ void TSData::TryRecInp( const char *key_, time_t& time_s, int q, bool )
         msg += GetName();
         msg += " is corrupt,\n"
                "Data record key '";
-        msg += char_array_to_string( key_, db->KeyLen() );
+        msg += char_array_to_string( key_.c_str(), db->KeyLen() );
         msg += "'\n Try to backup/restore or compress files in this database chain!";
         Error( GetName(),  msg );
     }
