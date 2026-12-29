@@ -16,7 +16,7 @@ dependencies:
   - 7zip  # [win]
   # GEMS3K and Optima are built from the gemshub repositories (.github/scripts/build-gems3k-optima.sh);
   # only what they need is installed here
-  - thermofun>=0.5.4
+  #- thermofun>=0.5.4
   - spdlog
   - nlohmann_json
   - eigen>=3.4
@@ -27,4 +27,7 @@ dependencies:
   - qt6-main=6.10.2 # [win]
   - qt6-charts=6.10.2 # [win]
   - python>=3.10
+  - pip
   - pytest
+  - pybind11
+  
