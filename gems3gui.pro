@@ -15,7 +15,7 @@ DEFINES += NDEBUG
 #!win32:!macx-clang:DEFINES += OVERFLOW_EXCEPT  #compile with nan inf exceptions
 
 CONFIG+=sdk_no_version_check
-CONFIG += c++2a
+CONFIG += c++20
 CONFIG += warn_on
 CONFIG += thread
 QT += network
@@ -100,18 +100,19 @@ OBJECTS_DIR       = obj
 
 
 # link lib
-#INCLUDEPATH   += "/usr/local/include/GEMS3K"
-#DEPENDPATH   += "/usr/local/include/GEMS3K"
-#LIBS += -lzmq -lGEMS3K
-#link sources
-INCLUDEPATH   += "/usr/local/include/eigen3"
-DEPENDPATH   += "/usr/local/include/eigen3"
-GEMS3K_CPP     =  ../GEMS3K_optima/GEMS3K
-GEMS3K_H     =  $$GEMS3K_CPP
-DEPENDPATH   += $$GEMS3K_H
-INCLUDEPATH   += $$GEMS3K_H
+INCLUDEPATH   += "/usr/local/include/GEMS3K"
+DEPENDPATH   += "/usr/local/include/GEMS3K"
+LIBS += -lGEMS3K
 LIBS += -lzmq
-include($$GEMS3K_CPP/gems3k.pri)
+#link sources
+#INCLUDEPATH   += "/usr/local/include/eigen3"
+#DEPENDPATH   += "/usr/local/include/eigen3"
+#GEMS3K_CPP     =  ../GEMS3K_optima/GEMS3K
+#GEMS3K_H     =  $$GEMS3K_CPP
+#DEPENDPATH   += $$GEMS3K_H
+#INCLUDEPATH   += $$GEMS3K_H
+#LIBS += -lzmq
+#include($$GEMS3K_CPP/gems3k.pri)
 #end link
 
 include($$DATAMAN_CPP/Dataman.pri)

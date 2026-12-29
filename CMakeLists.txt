@@ -27,16 +27,14 @@ option(BUILD_STATIC_LIBS "Build static libraries" ON)
 option(BUILD_APP "Build application." ON)
 option(BUILD_EXPORT "Build the Qt console export application." ON)
 option(BUILD_TOOLS "Build tools." ON)
-option(USE_THERMOFUN "Use ThermoFun" ON)
 option(USE_GEMS3K_SERVER "Use gems3k external server" OFF)
-option(BUILD_NLOHMANNJSON "Use nlohmann json" OFF)
 
 # Used into conda only
-if(DEFINED ENV{CONDA_PREFIX})
-   option(USE_SPDLOG_PRECOMPILED "Use spdlog in compiled version" ON)
-else()
-   option(USE_SPDLOG_PRECOMPILED "Use spdlog in compiled version" OFF)
-endif()
+#if(DEFINED ENV{CONDA_PREFIX})
+#   option(USE_SPDLOG_PRECOMPILED "Use spdlog in compiled version" ON)
+#else()
+#   option(USE_SPDLOG_PRECOMPILED "Use spdlog in compiled version" OFF)
+#endif()
 
 # Set the default build type to Release
 if(NOT CMAKE_BUILD_TYPE)
@@ -156,25 +154,12 @@ include_directories(${GEMSGUI_GUI_SOURCE_DIR}/charts)
 include_directories(${GEMSGUI_GUI_SOURCE_DIR}/Services4)
 include_directories(${GEMSGUI_GUI_SOURCE_DIR}/Dialogs4)
 include_directories(${GEMSGUI_GUI_SOURCE_DIR}/Dataman)
-include_directories("/usr/local/include/eigen3")
-#include_directories("/usr/local/include/GEMS3K")
 
 # Set some necessary definitions
 add_definitions(-DNO_JSONIO)
 
-# Set some necessary definitions
-if(USE_THERMOFUN MATCHES OFF)
-  add_definitions(-DNO_THERMOFUN)
-else()
-  #add_definitions(-DUSE_THERMO_LOG)
-endif()
-
 if(USE_GEMS3K_SERVER MATCHES ON)
   add_definitions(-DUSE_GEMS3K_SERVER)
-endif()
-
-if(BUILD_NLOHMANNJSON MATCHES ON)
-  add_definitions(-DUSE_NLOHMANNJSON)
 endif()
 
 # Build libraries (only needed by the App target)

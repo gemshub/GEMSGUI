@@ -16,7 +16,7 @@ DEFINES += USE_GEMS3K_SOURCE
 #DEFINES += _GEMIPM_version_stamp
 
 CONFIG+=sdk_no_version_check
-CONFIG += c++17
+CONFIG += c++20
 CONFIG += warn_on
 CONFIG += thread
 QT += network
@@ -49,6 +49,11 @@ macx-g++ {
 # macx:QMAKE_MAC_SDK = /Developer/SDKs/MacOSX10.6.sdk
   CONFIG -= warn_on
   CONFIG += warn_off
+}
+
+!win32 {
+  INCLUDEPATH   += "/usr/local/include/eigen3"
+  DEPENDPATH   += "/usr/local/include/eigen3"
 }
 
 RESOURCES      = ./GUI/GUI.qrc
